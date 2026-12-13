@@ -1,958 +1,1182 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Công cụ chuyển PDF / Ảnh sang Word (AI OCR)</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
-      background-color: #f0f2f5;
-      color: #1f2937;
-      margin: 0;
-      padding: 16px;
-      line-height: 1.5;
-    }
-    .container {
-      max-width: 1000px;
-      margin: 0 auto;
-    }
-    .card {
-      background: #ffffff;
-      border: 1px solid #d1d5db;
-      border-radius: 6px;
-      padding: 16px;
-      margin-bottom: 16px;
-    }
-    h1 {
-      font-size: 20px;
-      margin: 0 0 12px 0;
-      color: #111827;
-    }
-    h2 {
-      font-size: 15px;
-      margin: 0 0 10px 0;
-      color: #374151;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-    }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-    .row + .row {
-      margin-top: 10px;
-    }
-    .field-label {
-      font-size: 13px;
-      font-weight: 600;
-      color: #374151;
-      min-width: 85px;
-    }
-    input[type="password"], input[type="text"] {
-      padding: 8px 10px;
-      border: 1px solid #9ca3af;
-      border-radius: 4px;
-      font-size: 14px;
-      flex: 1;
-      min-width: 220px;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chuyển PDF / Ảnh sang Word — chuẩn tiếng Việt (Gemini AI)</title>
+<meta name="theme-color" content="#1D4ED8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231D4ED8'/%3E%3Ctext x='32' y='44' font-size='30' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EW%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#F1F4F9; --card:#FFFFFF; --line:#E2E8F0; --line2:#CBD5E1; --text:#0F172A; --muted:#64748B;
+  --pri:#1D4ED8; --pri-h:#1E40AF; --pri-soft:#E0E9FF; --ok:#15803D; --ok-soft:#DCFCE7; --warn:#B45309; --warn-soft:#FEF3C7;
+  --err:#B91C1C; --err-soft:#FEE2E2; --shadow:0 1px 2px rgba(15,23,42,.06),0 4px 16px rgba(15,23,42,.05); --r:14px;
+  --viewer:#E9EDF4;
+}
+[data-theme="dark"]{
+  --bg:#0B1220; --card:#111A2E; --line:#1F2A44; --line2:#2C3A5A; --text:#E2E8F0; --muted:#94A3B8;
+  --pri:#4F7BFF; --pri-h:#6B91FF; --pri-soft:#1B2A52; --ok:#4ADE80; --ok-soft:#0F2E1F; --warn:#FBBF24; --warn-soft:#3A2A0A;
+  --err:#F87171; --err-soft:#3B1414; --shadow:0 1px 2px rgba(0,0,0,.3); --viewer:#0E1628;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-    /* Ô nhập Model có nút xóa nhanh (x) bên trong */
-    .input-clear-wrap {
-      position: relative;
-      flex: 1;
-      min-width: 220px;
-      display: flex;
-      align-items: center;
-    }
-    .input-clear-wrap input[type="text"] {
-      width: 100%;
-      min-width: 0;
-      padding-right: 34px;
-    }
-    .btn-clear-input {
-      position: absolute;
-      right: 6px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 22px;
-      height: 22px;
-      padding: 0;
-      border: none;
-      border-radius: 50%;
-      background: #e5e7eb;
-      color: #4b5563;
-      font-size: 15px;
-      font-weight: bold;
-      line-height: 20px;
-      text-align: center;
-      cursor: pointer;
-      display: none;
-      z-index: 2;
-    }
-    .btn-clear-input:hover {
-      background: #d1d5db;
-      color: #111827;
-    }
+/* Header */
+.top{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.top .in{max-width:1400px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:14px}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--pri);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;flex:none}
+.top h1{font-size:17px;margin:0;line-height:1.2}
+.top .sub{font-size:12.5px;color:var(--muted)}
+.top .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:13px;cursor:pointer;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--err);flex:none}
+.dot.on{background:#22C55E}
 
-    /* Chống bôi đen, copy và khóa chỉnh sửa cho ô API Key */
-    #apiKeyInput {
-      -webkit-user-select: none;
-      -moz-user-select: none;
-      -ms-user-select: none;
-      user-select: none;
-    }
-    #apiKeyInput:disabled {
-      background-color: #e5e7eb;
-      color: #6b7280;
-      border-color: #d1d5db;
-      cursor: not-allowed;
-    }
-    button {
-      padding: 8px 14px;
-      border: 1px solid #d1d5db;
-      border-radius: 4px;
-      background: #f9fafb;
-      color: #111827;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:hover:not(:disabled) {
-      background: #e5e7eb;
-    }
-    button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-    .btn-primary {
-      background: #2563eb;
-      color: #ffffff;
-      border-color: #1d4ed8;
-    }
-    .btn-primary:hover:not(:disabled) {
-      background: #1d4ed8;
-    }
-    .btn-success {
-      background: #16a34a;
-      color: #ffffff;
-      border-color: #15803d;
-    }
-    .btn-success:hover:not(:disabled) {
-      background: #15803d;
-    }
-    .btn-danger {
-      background: #dc2626;
-      color: #ffffff;
-      border-color: #b91c1c;
-    }
-    .btn-danger:hover:not(:disabled) {
-      background: #b91c1c;
-    }
+main{max-width:1400px;margin:auto;padding:18px 20px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.card-h h2{font-size:15px;margin:0;font-weight:700}
+.step{width:24px;height:24px;border-radius:50%;background:var(--pri-soft);color:var(--pri);font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.card-b{padding:16px 18px}
 
-    /* Khung kéo thả có input phủ kín bề mặt để tương thích 100% Windows 7 */
-    .drop-zone {
-      position: relative;
-      border: 2px dashed #9ca3af;
-      border-radius: 6px;
-      padding: 26px 16px;
-      text-align: center;
-      background: #f9fafb;
-      cursor: pointer;
-      overflow: hidden;
-      transition: background 0.15s, border-color 0.15s;
-    }
-    .drop-zone:hover, .drop-zone.dragover {
-      border-color: #2563eb;
-      background: #eff6ff;
-    }
-    .drop-zone input[type="file"] {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0;
-      cursor: pointer;
-      z-index: 5;
-    }
-    .drop-zone p {
-      margin: 4px 0;
-      font-size: 14px;
-      color: #4b5563;
-      pointer-events: none;
-    }
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 15px;border-radius:10px;border:1px solid var(--line2);background:var(--card);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;transition:background .12s,border-color .12s}
+.btn:hover:not(:disabled){background:var(--bg)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.pri:hover:not(:disabled){background:var(--pri-h)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+[data-theme="dark"] .btn.ok{color:#05210f}
+.btn.danger{color:var(--err)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover:not(:disabled){background:var(--bg)}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn.icon{padding:7px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.muted{color:var(--muted);font-size:13px}
 
-    .file-info {
-      margin-top: 12px;
-      padding: 10px;
-      background: #f3f4f6;
-      border-radius: 4px;
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 14px;
-    }
-    .file-info img {
-      max-height: 60px;
-      border: 1px solid #d1d5db;
-      border-radius: 3px;
-    }
-    .status-bar {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 4px;
-      font-size: 14px;
-      display: none;
-      font-variant-numeric: tabular-nums;
-    }
-    .status-info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
-    .status-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
-    .status-success { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+/* Config */
+.cfg-grid{display:grid;grid-template-columns:120px 1fr;gap:12px 14px;align-items:center}
+@media (max-width:640px){.cfg-grid{grid-template-columns:1fr;gap:6px}}
+.cfg-grid label.l{font-size:13px;font-weight:600;color:var(--muted)}
+.inp{width:100%;padding:9px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);min-width:0}
+.inp:focus{outline:2px solid var(--pri);outline-offset:-1px;background:var(--card)}
+.inp-wrap{display:flex;gap:8px;align-items:center}
+.inp-wrap .inp{flex:1}
+.check{display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.check input{width:17px;height:17px;accent-color:var(--pri);margin:0}
+.note{font-size:12.5px;color:var(--muted);background:var(--bg);border-radius:10px;padding:9px 12px;margin-top:12px}
+details.adv summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--pri);margin-top:12px}
+textarea.inp{resize:vertical;min-height:64px}
+.cfg-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      padding: 8px;
-      background: #f3f4f6;
-      border: 1px solid #d1d5db;
-      border-bottom: none;
-      border-radius: 4px 4px 0 0;
-    }
-    .toolbar button {
-      padding: 4px 10px;
-      font-size: 13px;
-      font-weight: normal;
-      background: #ffffff;
-    }
-    .editor-area {
-      min-height: 420px;
-      max-height: 650px;
-      overflow-y: auto;
-      padding: 28px 36px;
-      background: #ffffff;
-      border: 1px solid #d1d5db;
-      border-radius: 0 0 4px 4px;
-      font-family: "Times New Roman", Times, serif;
-      font-size: 13pt;
-      line-height: 1.35;
-      color: #000000;
-      outline: none;
-    }
-    .editor-area p { margin: 0 0 6pt 0; }
-    .editor-area table {
-      border-collapse: collapse;
-      width: 100%;
-      margin: 8pt 0;
-    }
-    .editor-area th, .editor-area td {
-      border: 1px solid #000000;
-      padding: 4pt 6pt;
-      vertical-align: top;
-    }
-    .hint {
-      font-size: 12px;
-      color: #6b7280;
-      margin-top: 8px;
-    }
-  </style>
+/* Layout 2 cột */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:18px;margin-top:18px;align-items:start}
+@media (max-width:1050px){.layout{grid-template-columns:1fr}}
+
+/* Drop zone */
+.drop{position:relative;border:2px dashed var(--line2);border-radius:12px;padding:22px 16px;text-align:center;background:var(--bg);transition:.15s;cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--pri);background:var(--pri-soft)}
+.drop input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:2}
+.drop .big{font-weight:700;font-size:15px;margin:6px 0 2px}
+.drop p{margin:2px 0;font-size:13px;color:var(--muted);pointer-events:none}
+.drop svg.i{width:30px;height:30px;color:var(--pri)}
+.drop.compact{padding:10px 14px;display:flex;align-items:center;gap:10px;text-align:left}
+.drop.compact .big{margin:0;font-size:14px}
+.drop.compact svg.i{width:22px;height:22px}
+
+/* Thumbnails */
+.strip{display:flex;gap:10px;overflow-x:auto;padding:12px 2px 8px;scroll-snap-type:x proximity}
+.th{position:relative;flex:none;width:92px;cursor:pointer;scroll-snap-align:start;user-select:none}
+.th .img{width:92px;height:120px;border-radius:8px;border:2px solid var(--line);background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.th .img img{max-width:100%;max-height:100%;transition:transform .2s}
+.th.act .img{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+.th.drag-over .img{border-color:var(--ok);border-style:dashed}
+.th .cap{font-size:11.5px;color:var(--muted);text-align:center;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th .ck{position:absolute;top:5px;left:5px;width:18px;height:18px;accent-color:var(--pri);z-index:2;cursor:pointer}
+.th .st{position:absolute;top:5px;right:5px;min-width:20px;height:20px;border-radius:10px;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px;color:#fff}
+.st.done{background:#16A34A}.st.err{background:#DC2626}.st.warn{background:#D97706}.st.run{background:var(--pri)}
+.st.run::after{content:"";width:9px;height:9px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Viewer */
+.viewer{background:var(--viewer);border-radius:12px;min-height:300px;height:58vh;display:flex;align-items:center;justify-content:center;overflow:auto;position:relative}
+.viewer img{max-width:100%;max-height:100%;box-shadow:0 2px 12px rgba(0,0,0,.18);background:#fff;transition:transform .2s}
+.viewer .ph{color:var(--muted);font-size:14px;text-align:center;padding:20px}
+.vbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0}
+.vbar .name{flex:1;min-width:120px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pmsg{font-size:13px;border-radius:10px;padding:8px 12px;margin-bottom:10px}
+.pmsg.err{background:var(--err-soft);color:var(--err)}
+.pmsg.warn{background:var(--warn-soft);color:var(--warn)}
+
+/* Progress */
+.runbox{border-top:1px solid var(--line);padding:14px 18px}
+.bar{height:8px;background:var(--bg);border-radius:6px;overflow:hidden;margin:10px 0 6px}
+.bar>div{height:100%;width:0;background:var(--pri);border-radius:6px;transition:width .3s}
+.stat{font-size:13.5px;font-variant-numeric:tabular-nums;min-height:20px}
+.stat.err{color:var(--err)}.stat.ok{color:var(--ok)}
+
+/* Editor */
+.tb{display:flex;flex-wrap:wrap;gap:2px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:59px;z-index:5;border-radius:var(--r) var(--r) 0 0}
+.tb .sep{width:1px;background:var(--line);margin:4px 5px}
+.tb .btn{padding:6px 8px;border-radius:8px;border-color:transparent;background:transparent;font-weight:600}
+.tb .btn:hover:not(:disabled){background:var(--bg)}
+.tb select{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px 6px;font-size:13px}
+.paper-wrap{background:var(--viewer);padding:18px;max-height:72vh;overflow:auto}
+.editor{background:#fff;color:#000;max-width:794px;margin:auto;min-height:60vh;padding:56px 50px 56px 76px;box-shadow:0 2px 14px rgba(0,0,0,.12);font-family:"Times New Roman",Times,serif;font-size:13pt;line-height:1.35;outline:none;word-wrap:break-word}
+@media (max-width:640px){.editor{padding:24px 18px}.paper-wrap{padding:8px}}
+.editor:empty::before{content:"Nội dung trích xuất sẽ hiện ở đây, từng trang một. Bạn có thể bấm vào để sửa trực tiếp trước khi tải về.";color:#94A3B8;font-family:"Segoe UI",system-ui,sans-serif;font-size:14px}
+.editor[contenteditable="false"]{cursor:progress}
+.editor p{margin:0 0 6pt}
+.editor h1,.editor h2,.editor h3,.editor h4{margin:6pt 0;line-height:1.25}
+.editor h1{font-size:16pt}.editor h2{font-size:14pt}.editor h3,.editor h4{font-size:13pt}
+.editor table{border-collapse:collapse;width:100%;margin:6pt 0}
+.editor td,.editor th{border:1px solid #000;padding:3pt 5pt;vertical-align:top;font-size:12pt}
+.editor table[style*="none"] td,.editor table[style*="none"] th,.editor table[border="0"] td,.editor table[border="0"] th{border:1px dashed #D5DBE5}
+.editor ul,.editor ol{margin:0 0 6pt;padding-left:26pt}
+.editor .pg::before{content:attr(data-label);display:block;font:600 11px "Segoe UI",system-ui,sans-serif;color:#94A3B8;border-top:1px dashed #CBD5E1;padding-top:6px;margin:14px 0 8px;letter-spacing:.2px;user-select:none;-webkit-user-select:none}
+.editor .pg:first-child::before{border-top:0;margin-top:0;padding-top:0}
+.editor .pg.live{background:linear-gradient(90deg,rgba(29,78,216,.06),transparent)}
+.editor .pg.hl{outline:2px solid rgba(29,78,216,.25);outline-offset:4px;border-radius:2px}
+.exp{border-top:1px solid var(--line);padding:14px 18px}
+.exp .row+.row{margin-top:10px}
+
+/* Toast */
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#0F172A;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:60;display:flex;gap:12px;align-items:center;max-width:92vw}
+#toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
+#toast button{background:none;border:0;color:#93B4FF;font-weight:700;cursor:pointer;padding:0}
+.hidden{display:none!important}
+@media (max-width:640px){
+  .top .in{padding:8px 12px;gap:10px}.top .sub{display:none}.top h1{font-size:15.5px}.logo{width:32px;height:32px;font-size:16px}
+  .chip{max-width:38vw}main{padding:12px 10px 30px}.card-b,.runbox,.exp{padding:12px}
+  .viewer{height:44vh;min-height:220px}.tb{top:49px}.paper-wrap{max-height:65vh}
+}
+</style>
 </head>
 <body>
-<div class="container">
-  <h1>Chuyển đổi PDF / Hình ảnh sang Word chuẩn Tiếng Việt</h1>
+<header class="top"><div class="in">
+  <div class="logo">W</div>
+  <div><h1>PDF / Ảnh → Word</h1><div class="sub">Giữ chuẩn dấu tiếng Việt · Gemini AI</div></div>
+  <div class="sp"></div>
+  <button class="chip" id="cfgChip" title="Cấu hình API"><span class="dot" id="cfgDot"></span><span id="cfgChipTxt">Chưa cấu hình API</span></button>
+  <button class="btn ghost icon" id="themeBtn" title="Đổi giao diện sáng / tối"></button>
+</div></header>
 
-  <!-- 1. CẤU HÌNH API KEY & MODEL -->
-  <div class="card">
-    <h2>1. Cấu hình Gemini API & Model</h2>
-    <div class="row">
-      <span class="field-label">API Key:</span>
-      <input
-        type="password"
-        id="apiKeyInput"
-        placeholder="Dán mã Gemini API Key của bạn vào đây..."
-        autocomplete="off"
-        oncopy="return false;"
-        oncut="return false;"
-        oncontextmenu="return false;"
-        ondragstart="return false;"
-      >
-      <button type="button" class="btn-danger" id="clearKeyBtn" style="display:none;" title="Xóa API Key khỏi trình duyệt để nhập mã mới">Xóa Key</button>
-    </div>
-    <div class="row">
-      <span class="field-label">Mã Model:</span>
-      <div class="input-clear-wrap">
-        <input type="text" id="modelInput" list="modelSuggestions" value="gemini-2.5-flash" placeholder="Nhập mã model (VD: gemini-2.5-flash, gemini-2.5-flash-lite...)" autocomplete="off">
-        <button type="button" class="btn-clear-input" id="clearModelBtn" title="Xóa nhanh tên model">&times;</button>
+<main>
+  <!-- 1. CẤU HÌNH -->
+  <section class="card" id="cfgCard">
+    <div class="card-h"><span class="step">1</span><h2>Cấu hình Gemini API</h2></div>
+    <div class="card-b">
+      <div id="cfgView" class="cfg-summary hidden">
+        <span class="dot on"></span>
+        <div style="flex:1;min-width:200px"><strong id="cfgSumModel"></strong> <span class="muted" id="cfgSumKey"></span></div>
+        <button class="btn sm" id="cfgEditBtn">Thay đổi</button>
+        <button class="btn sm danger" id="cfgDelBtn">Xoá key</button>
       </div>
-      <datalist id="modelSuggestions">
-        <option value="gemini-2.5-flash">
-        <option value="gemini-2.5-flash-lite">
-      </datalist>
-      <button type="button" id="fetchModelsBtn" title="Lấy danh sách model Text-out khả dụng từ API Key">Lấy DS Model</button>
-      <button type="button" class="btn-primary" id="saveConfigBtn">Lưu cấu hình</button>
+      <div id="cfgForm">
+        <div class="cfg-grid">
+          <label class="l" for="keyInp">API Key</label>
+          <div class="inp-wrap">
+            <input class="inp" type="password" id="keyInp" placeholder="Dán Gemini API Key (lấy tại aistudio.google.com)" autocomplete="off" spellcheck="false">
+            <button class="btn icon" id="eyeBtn" type="button" title="Hiện / ẩn key"></button>
+          </div>
+          <label class="l" for="modelInp">Model</label>
+          <div class="inp-wrap">
+            <input class="inp" type="text" id="modelInp" list="modelList" value="gemini-2.5-flash" autocomplete="off" spellcheck="false" placeholder="VD: gemini-2.5-flash">
+            <button class="btn" id="fetchBtn" type="button">Lấy danh sách</button>
+          </div>
+          <span></span>
+          <div class="row">
+            <label class="check"><input type="checkbox" id="rememberCk" checked> Ghi nhớ key trên máy này</label>
+            <label class="check"><input type="checkbox" id="fastCk" checked> Ưu tiên tốc độ (tắt suy luận với Gemini 2.5 Flash)</label>
+          </div>
+        </div>
+        <datalist id="modelList"><option value="gemini-2.5-flash"><option value="gemini-2.5-flash-lite"><option value="gemini-2.5-pro"></datalist>
+        <details class="adv"><summary>Tuỳ chọn nâng cao</summary>
+          <div style="margin-top:10px">
+            <label class="l muted" for="extraInp" style="font-weight:600">Ghi chú thêm cho AI (tuỳ chọn)</label>
+            <textarea class="inp" id="extraInp" placeholder="VD: Bỏ qua số trang ở chân trang. Giữ nguyên chữ viết tắt trong bảng."></textarea>
+          </div>
+        </details>
+        <div class="row" style="margin-top:14px">
+          <button class="btn pri" id="saveCfgBtn">Lưu cấu hình</button>
+          <span class="muted" id="cfgMsg"></span>
+        </div>
+        <div class="note">🔒 Key được gửi thẳng từ trình duyệt của bạn tới Google, không đi qua máy chủ nào khác. Nếu bật "Ghi nhớ", key được lưu trong trình duyệt của máy này — đừng bật trên máy dùng chung. Model <b>pro</b> đọc chính xác hơn nhưng gói miễn phí bị giới hạn lượt gọi thấp.</div>
+      </div>
     </div>
-    <div class="hint" id="keyStatus">Trạng thái: Chưa lưu API Key. Dán Key vào ô trên và bấm "Lưu cấu hình" để khóa bảo vệ.</div>
-  </div>
+  </section>
 
-  <!-- 2. NẠP TỆP ĐẦU VÀO -->
-  <div class="card">
-    <h2>2. Chọn tài liệu đầu vào</h2>
-    <div class="drop-zone" id="dropZone">
-      <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,application/pdf,image/*">
-      <p><strong>Nhấp trực tiếp vào khung này để chọn tệp</strong> hoặc kéo thả tệp từ thư mục vào đây</p>
-      <p>Hoặc sao chép tệp / chụp màn hình rồi nhấn <strong>Ctrl + V</strong> ở bất kỳ đâu trên trang</p>
-      <p style="font-size:12px; color:#6b7280;">Hỗ trợ: PDF (khuyên dùng dưới 10 trang cho bản 1), JPG, PNG, WEBP (tối đa ~18MB)</p>
-    </div>
+  <div class="layout">
+    <!-- 2. TÀI LIỆU GỐC -->
+    <section class="card" id="srcCard">
+      <div class="card-h"><span class="step">2</span><h2>Tài liệu gốc</h2><div class="sp" style="flex:1"></div>
+        <span class="muted" id="pageCount"></span>
+        <button class="btn sm ghost danger hidden" id="clearAllBtn">Xoá hết</button>
+      </div>
+      <div class="card-b">
+        <div class="drop" id="drop">
+          <input type="file" id="fileInp" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp,application/pdf,image/*">
+          <div id="dropIco"></div>
+          <div><div class="big">Bấm để chọn tệp hoặc kéo thả vào đây</div>
+          <p>PDF nhiều trang, hoặc nhiều ảnh chụp cùng lúc · Dán ảnh bằng <b>Ctrl + V</b></p></div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <label class="btn sm" style="position:relative;overflow:hidden"><span id="camIco"></span> Chụp ảnh<input type="file" id="camInp" accept="image/*" capture="environment" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>
+          <span class="muted" id="selInfo"></span>
+          <div style="flex:1"></div>
+          <button class="btn sm ghost hidden" id="selAllBtn">Chọn tất cả</button>
+          <button class="btn sm ghost hidden" id="selNoneBtn">Bỏ chọn</button>
+        </div>
+        <div class="strip hidden" id="strip"></div>
+        <div id="pageMsg"></div>
+        <div class="vbar hidden" id="vbar">
+          <button class="btn sm icon" id="prevBtn" title="Trang trước"></button>
+          <button class="btn sm icon" id="nextBtn" title="Trang sau"></button>
+          <span class="name" id="vName"></span>
+          <button class="btn sm icon" id="mvLeftBtn" title="Chuyển trang lên trước"></button>
+          <button class="btn sm icon" id="mvRightBtn" title="Chuyển trang ra sau"></button>
+          <button class="btn sm icon" id="rotBtn" title="Xoay 90°"></button>
+          <button class="btn sm" id="redoPageBtn">Xử lý lại trang này</button>
+          <button class="btn sm icon danger" id="delPageBtn" title="Xoá trang"></button>
+        </div>
+        <div class="viewer" id="viewer"><div class="ph">Chưa có tài liệu.<br>Ảnh / trang PDF đang chọn sẽ hiện ở đây để bạn đối chiếu với bản Word.</div></div>
+      </div>
+      <div class="runbox">
+        <div class="row">
+          <button class="btn pri" id="runBtn" disabled>Bắt đầu trích xuất</button>
+          <button class="btn danger hidden" id="stopBtn">Dừng</button>
+          <button class="btn hidden" id="retryErrBtn">Thử lại trang lỗi</button>
+        </div>
+        <div class="bar"><div id="barFill"></div></div>
+        <div class="stat" id="stat">Chọn tài liệu để bắt đầu.</div>
+      </div>
+    </section>
 
-    <div class="file-info" id="fileInfo">
-      <div class="row">
-        <img id="imagePreview" src="" alt="Xem trước" style="display:none;">
-        <div>
-          <strong id="fileNameDisplay">ten-file.pdf</strong><br>
-          <span id="fileSizeDisplay" style="font-size:12px; color:#4b5563;">0 KB</span>
+    <!-- 3. KẾT QUẢ -->
+    <section class="card" id="outCard">
+      <div class="card-h"><span class="step">3</span><h2>Xem, sửa & xuất Word</h2><div style="flex:1"></div><span class="muted" id="draftInfo"></span></div>
+      <div class="tb" id="tb"></div>
+      <div class="paper-wrap" id="paperWrap"><div class="editor" id="editor" contenteditable="true" spellcheck="false"></div></div>
+      <div class="exp">
+        <div class="row">
+          <input class="inp" id="outName" value="van-ban-chuyen-doi" placeholder="Tên file tải về" style="flex:1;min-width:180px">
+          <label class="check"><input type="checkbox" id="pbCk"> Mỗi trang gốc sang trang mới</label>
+        </div>
+        <div class="row">
+          <button class="btn ok" id="docxBtn">Tải Word (.docx)</button>
+          <button class="btn" id="docBtn" title="Định dạng cũ, mở được trên Word 2003">.doc (cũ)</button>
+          <button class="btn" id="copyBtn">Copy nội dung</button>
+          <button class="btn" id="printBtn">In / Lưu PDF</button>
         </div>
       </div>
-      <div class="row">
-        <button type="button" id="clearFileBtn">Xóa tệp</button>
-        <button type="button" class="btn-danger" id="cancelConvertBtn" style="display:none;">Hủy</button>
-        <button type="button" class="btn-primary" id="convertBtn">Bắt đầu trích xuất</button>
-      </div>
-    </div>
-
-    <div class="status-bar" id="statusBar"></div>
+    </section>
   </div>
-
-  <!-- 3. XEM TRƯỚC, SỬA NHANH & XUẤT WORD -->
-  <div class="card">
-    <h2>3. Xem trước, sửa nhanh & Xuất file Word (.doc)</h2>
-    <div class="toolbar">
-      <button type="button" onclick="formatDoc('bold')"><b>B</b></button>
-      <button type="button" onclick="formatDoc('italic')"><i>I</i></button>
-      <button type="button" onclick="formatDoc('underline')"><u>U</u></button>
-      <button type="button" onclick="formatDoc('justifyLeft')">Căn trái</button>
-      <button type="button" onclick="formatDoc('justifyCenter')">Căn giữa</button>
-      <button type="button" onclick="formatDoc('justifyRight')">Căn phải</button>
-      <button type="button" onclick="formatDoc('justifyFull')">Căn đều</button>
-      <button type="button" id="clearEditorBtn" style="margin-left:auto;">Xóa trắng khung</button>
-    </div>
-    <div class="editor-area" id="editor" contenteditable="true" spellcheck="false">
-      <p style="color:#9ca3af;">Nội dung văn bản và bảng biểu sau khi trích xuất sẽ hiển thị tại đây. Bạn có thể nhấp trực tiếp vào đây để gõ sửa lỗi chính tả trước khi tải về...</p>
-    </div>
-
-    <div class="row" style="margin-top: 12px;">
-      <input type="text" id="outputFileName" value="van-ban-chuyen-doi" placeholder="Tên file tải về (không cần nhập .doc)">
-      <button type="button" class="btn-success" id="exportDocBtn">Tải về file Word (.doc - Khổ A4)</button>
-    </div>
-  </div>
-</div>
+</main>
+<div id="toast"><span id="toastTxt"></span><button id="toastAct" class="hidden"></button></div>
 
 <script>
-  var apiKeyInput = document.getElementById('apiKeyInput');
-  var clearKeyBtn = document.getElementById('clearKeyBtn');
-  var modelInput = document.getElementById('modelInput');
-  var clearModelBtn = document.getElementById('clearModelBtn');
-  var modelSuggestions = document.getElementById('modelSuggestions');
-  var fetchModelsBtn = document.getElementById('fetchModelsBtn');
-  var saveConfigBtn = document.getElementById('saveConfigBtn');
-  var keyStatus = document.getElementById('keyStatus');
+/* =====================================================================
+   TIỆN ÍCH CHUNG
+   ===================================================================== */
+var $ = function(id){ return document.getElementById(id); };
+var ICONS = {
+  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+  camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+  sun:'<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/>',
+  moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  prev:'<polyline points="15 18 9 12 15 6"/>', next:'<polyline points="9 18 15 12 9 6"/>',
+  mvl:'<path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/>', mvr:'<path d="M13 17l5-5-5-5M6 17l5-5-5-5"/>',
+  rot:'<path d="M21 2v6h-6"/><path d="M21 13a9 9 0 1 1-3-7.7L21 8"/>',
+  trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4h6v2"/>',
+  undo:'<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>', redo:'<path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 15-6.7L21 13"/>',
+  al:'<path d="M17 10H3M21 6H3M21 14H3M17 18H3"/>', ac:'<path d="M18 10H6M21 6H3M21 14H3M18 18H6"/>',
+  ar:'<path d="M21 10H7M21 6H3M21 14H3M21 18H7"/>', aj:'<path d="M21 10H3M21 6H3M21 14H3M21 18H3"/>',
+  ul:'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',
+  ol:'<path d="M10 6h11M10 12h11M10 18h11M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>',
+  clear:'<path d="M4 7V4h16v3M9 20h6M12 4v16"/><line x1="3" y1="3" x2="21" y2="21"/>',
+  erase:'<path d="M20 20H7L3 16l10-10 7 7-3.5 3.5"/><path d="M6 11l7 7"/>'
+};
+function ico(n){ return '<svg class="i" viewBox="0 0 24 24">' + ICONS[n] + '</svg>'; }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function store(k, v){ try{ if(v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; }catch(e){ return false; } }
+function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function sleep(ms, signal){ return new Promise(function(res, rej){ var t = setTimeout(res, ms); if(signal) signal.addEventListener('abort', function(){ clearTimeout(t); rej(new DOMException('Aborted','AbortError')); }, {once:true}); }); }
+var toastT;
+function toast(msg, actText, actFn, ms){
+  $('toastTxt').textContent = msg;
+  var b = $('toastAct');
+  if(actText){ b.textContent = actText; b.classList.remove('hidden'); b.onclick = function(){ hideToast(); actFn(); }; }
+  else b.classList.add('hidden');
+  $('toast').classList.add('show'); clearTimeout(toastT); toastT = setTimeout(hideToast, ms || (actText ? 7000 : 2600));
+}
+function hideToast(){ $('toast').classList.remove('show'); }
+function download(blob, name){
+  var url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
+}
 
-  var dropZone = document.getElementById('dropZone');
-  var fileInput = document.getElementById('fileInput');
-  var fileInfo = document.getElementById('fileInfo');
-  var imagePreview = document.getElementById('imagePreview');
-  var fileNameDisplay = document.getElementById('fileNameDisplay');
-  var fileSizeDisplay = document.getElementById('fileSizeDisplay');
-  var clearFileBtn = document.getElementById('clearFileBtn');
-  var cancelConvertBtn = document.getElementById('cancelConvertBtn');
-  var convertBtn = document.getElementById('convertBtn');
-  var statusBar = document.getElementById('statusBar');
+/* =====================================================================
+   GIAO DIỆN SÁNG / TỐI
+   ===================================================================== */
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  $('themeBtn').innerHTML = ico(t === 'dark' ? 'sun' : 'moon');
+}
+(function(){
+  var t = load('p2w_theme') || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  applyTheme(t);
+  $('themeBtn').onclick = function(){ var n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; applyTheme(n); store('p2w_theme', n); };
+})();
 
-  var editor = document.getElementById('editor');
-  var clearEditorBtn = document.getElementById('clearEditorBtn');
-  var outputFileName = document.getElementById('outputFileName');
-  var exportDocBtn = document.getElementById('exportDocBtn');
+/* =====================================================================
+   1. CẤU HÌNH API
+   ===================================================================== */
+var CFG = { key:'', model:'gemini-2.5-flash', fast:true, extra:'' };
+function normModel(m){ return (m || '').trim().replace(/^models\//i, ''); }
+function loadCfg(){
+  CFG.key = load('p2w_key') || sessionStorage.getItem('p2w_key') || load('gemini_ocr_api_key') || '';
+  CFG.model = load('p2w_model') || load('gemini_ocr_model') || 'gemini-2.5-flash';
+  CFG.fast = load('p2w_fast') !== '0';
+  CFG.extra = load('p2w_extra') || '';
+  $('modelInp').value = CFG.model; $('fastCk').checked = CFG.fast; $('extraInp').value = CFG.extra;
+  $('rememberCk').checked = !!load('p2w_key') || !!load('gemini_ocr_api_key') || !CFG.key;
+  if(load('gemini_ocr_api_key') && !load('p2w_key')){ store('p2w_key', CFG.key); store('gemini_ocr_api_key', null); }
+  renderCfg(!!CFG.key);
+}
+function renderCfg(collapsed){
+  var has = !!CFG.key;
+  $('cfgDot').classList.toggle('on', has);
+  $('cfgChipTxt').textContent = has ? CFG.model : 'Chưa cấu hình API';
+  $('cfgView').classList.toggle('hidden', !collapsed);
+  $('cfgForm').classList.toggle('hidden', collapsed);
+  if(has){ $('cfgSumModel').textContent = CFG.model; $('cfgSumKey').textContent = '· key …' + CFG.key.slice(-4) + (load('p2w_key') ? ' · đã ghi nhớ' : ' · chỉ phiên này') + (CFG.fast ? ' · ưu tiên tốc độ' : ''); }
+  updateRunBtn();
+}
+$('eyeBtn').innerHTML = ico('eye');
+$('eyeBtn').onclick = function(){ var i = $('keyInp'); i.type = i.type === 'password' ? 'text' : 'password'; };
+$('cfgChip').onclick = function(){ renderCfg(false); $('keyInp').value = CFG.key; $('cfgCard').scrollIntoView({behavior:'smooth'}); };
+$('cfgEditBtn').onclick = function(){ renderCfg(false); $('keyInp').value = CFG.key; };
+$('cfgDelBtn').onclick = function(){
+  CFG.key = ''; store('p2w_key', null); try{ sessionStorage.removeItem('p2w_key'); }catch(e){}
+  $('keyInp').value = ''; renderCfg(false); toast('Đã xoá API key khỏi trình duyệt');
+};
+$('saveCfgBtn').onclick = function(){
+  var key = $('keyInp').value.trim(), model = normModel($('modelInp').value);
+  if(!key){ $('cfgMsg').textContent = 'Hãy dán API key.'; $('keyInp').focus(); return; }
+  if(!model){ $('cfgMsg').textContent = 'Hãy nhập tên model.'; $('modelInp').focus(); return; }
+  CFG.key = key; CFG.model = model; CFG.fast = $('fastCk').checked; CFG.extra = $('extraInp').value.trim();
+  if($('rememberCk').checked){ store('p2w_key', key); try{ sessionStorage.removeItem('p2w_key'); }catch(e){} }
+  else { store('p2w_key', null); try{ sessionStorage.setItem('p2w_key', key); }catch(e){} }
+  store('p2w_model', model); store('p2w_fast', CFG.fast ? '1' : '0'); store('p2w_extra', CFG.extra);
+  $('modelInp').value = model; $('cfgMsg').textContent = '';
+  renderCfg(true); toast('Đã lưu cấu hình');
+};
+$('fetchBtn').onclick = async function(){
+  var key = $('keyInp').value.trim() || CFG.key;
+  if(!key){ $('cfgMsg').textContent = 'Dán API key trước để lấy danh sách model.'; return; }
+  var b = this; b.disabled = true; $('cfgMsg').textContent = 'Đang lấy danh sách…';
+  try{
+    var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {headers:{'x-goog-api-key':key}});
+    var data = await res.json();
+    if(!res.ok) throw new Error((data.error && data.error.message) || ('HTTP ' + res.status));
+    var bad = ['image','audio','tts','embedding','robotics','computer-use','live','aqa','banana','transcribe','omni','native','learnlm','veo','imagen'];
+    var list = (data.models || []).filter(function(m){
+      var n = normModel(m.name).toLowerCase();
+      return (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0 && n.indexOf('gemini-') === 0 && !bad.some(function(k){ return n.indexOf(k) >= 0; });
+    }).map(function(m){ return normModel(m.name); });
+    list.sort(function(a, b){ return b.localeCompare(a, 'en', {numeric:true}); });
+    if(!list.length) throw new Error('Không có model phù hợp cho key này.');
+    $('modelList').innerHTML = list.map(function(n){ return '<option value="' + esc(n) + '">' + (/pro/.test(n) ? 'Chính xác hơn · giới hạn lượt thấp' : '') + '</option>'; }).join('');
+    $('cfgMsg').textContent = 'Tìm thấy ' + list.length + ' model — bấm vào ô Model để chọn.';
+    $('modelInp').value = ''; $('modelInp').focus();
+  }catch(e){ $('cfgMsg').textContent = 'Không lấy được danh sách: ' + e.message; }
+  finally{ b.disabled = false; }
+};
 
-  var currentBase64 = '';
-  var currentMimeType = '';
-  var isKeyLocked = false;
-  var sessionApiKey = '';
+/* =====================================================================
+   2. QUẢN LÝ TRANG (PDF + ẢNH)
+   ===================================================================== */
+var ST = { pages:[], active:null, running:false, ctrl:null, stopReq:false };
+var uidN = 0; function uid(){ return 'p' + (++uidN) + Date.now().toString(36); }
 
-  // Biến theo dõi tiến trình Streaming & Hủy
-  var currentAbortController = null;
-  var progressTimer = null;
-
-  function safeGetStorage(k) {
-    try { return localStorage.getItem(k); } catch (e) { return null; }
-  }
-  function safeSetStorage(k, v) {
-    try { localStorage.setItem(k, v); return true; } catch (e) { return false; }
-  }
-  function safeRemoveStorage(k) {
-    try { localStorage.removeItem(k); } catch (e) {}
-  }
-
-  function normalizeModelName(raw) {
-    return (raw || '').trim().replace(/^models\//i, '');
-  }
-
-  // Hiện/ẩn nút xóa (x) trong ô chọn Model
-  function updateClearModelBtn() {
-    clearModelBtn.style.display = modelInput.value.length > 0 ? 'block' : 'none';
-  }
-
-  modelInput.addEventListener('input', updateClearModelBtn);
-  modelInput.addEventListener('change', updateClearModelBtn);
-
-  clearModelBtn.addEventListener('click', function() {
-    modelInput.value = '';
-    updateClearModelBtn();
-    modelInput.focus();
+var PDFJS_URLS = [
+  ['https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js', 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js']
+];
+var pdfLibP = null;
+function loadPdfJs(){
+  if(window.pdfjsLib) return Promise.resolve();
+  if(pdfLibP) return pdfLibP;
+  pdfLibP = new Promise(function(resolve, reject){
+    var i = 0;
+    (function tryNext(){
+      if(i >= PDFJS_URLS.length){ pdfLibP = null; return reject(new Error('Không tải được thư viện đọc PDF — hãy kiểm tra kết nối mạng.')); }
+      var u = PDFJS_URLS[i++], s = document.createElement('script');
+      s.src = u[0];
+      s.onload = function(){ if(!window.pdfjsLib){ return tryNext(); } pdfjsLib.GlobalWorkerOptions.workerSrc = u[1]; resolve(); };
+      s.onerror = function(){ s.remove(); tryNext(); };
+      document.head.appendChild(s);
+    })();
   });
+  return pdfLibP;
+}
+function isPdf(f){ return f.type === 'application/pdf' || f.type === 'application/x-pdf' || /\.pdf$/i.test(f.name || ''); }
+function isImg(f){ return /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name || ''); }
 
-  // Khóa cứng ô nhập và thay bằng chuỗi dấu sao giả để chống sửa và chống copy
-  function lockApiKeyUI(realKey) {
-    sessionApiKey = realKey;
-    isKeyLocked = true;
-    apiKeyInput.value = '****************************************';
-    apiKeyInput.disabled = true;
-    clearKeyBtn.style.display = 'inline-block';
-  }
-
-  // Mở khóa để nhập Key mới sau khi xóa
-  function unlockApiKeyUI() {
-    sessionApiKey = '';
-    isKeyLocked = false;
-    apiKeyInput.disabled = false;
-    apiKeyInput.value = '';
-    clearKeyBtn.style.display = 'none';
-  }
-
-  function getActiveApiKey() {
-    if (isKeyLocked) {
-      return safeGetStorage('gemini_ocr_api_key') || sessionApiKey;
-    }
-    return apiKeyInput.value.trim();
-  }
-
-  // Chặn phím tắt copy/cut trên ô API Key
-  apiKeyInput.addEventListener('keydown', function(e) {
-    if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C' || e.key === 'x' || e.key === 'X')) {
-      e.preventDefault();
-    }
-  });
-
-  // Nạp API Key và Model đã lưu khi mở trang
-  (function init() {
-    var savedKey = safeGetStorage('gemini_ocr_api_key');
-    var savedModel = safeGetStorage('gemini_ocr_model');
-    if (savedModel) {
-      modelInput.value = savedModel;
-    }
-    updateClearModelBtn();
-
-    if (savedKey) {
-      lockApiKeyUI(savedKey);
-      keyStatus.textContent = 'API Key đã được lưu và khóa bảo vệ (không thể xem/sửa/copy). Model hiện tại: ' + modelInput.value;
-      keyStatus.style.color = '#166534';
-    }
-  })();
-
-  // Xóa API Key khỏi trình duyệt
-  clearKeyBtn.addEventListener('click', function() {
-    safeRemoveStorage('gemini_ocr_api_key');
-    unlockApiKeyUI();
-    apiKeyInput.focus();
-    keyStatus.textContent = 'Đã xóa sạch API Key khỏi trình duyệt. Bạn có thể dán mã Key mới.';
-    keyStatus.style.color = '#991b1b';
-  });
-
-  saveConfigBtn.addEventListener('click', function() {
-    var key = getActiveApiKey();
-    var model = normalizeModelName(modelInput.value);
-    if (!key) {
-      alert('Vui lòng dán mã API Key trước khi lưu.');
-      apiKeyInput.focus();
-      return;
-    }
-    if (!model) {
-      alert('Vui lòng nhập mã Model trước khi lưu.');
-      modelInput.focus();
-      return;
-    }
-    modelInput.value = model;
-    updateClearModelBtn();
-
-    var ok = safeSetStorage('gemini_ocr_api_key', key);
-    safeSetStorage('gemini_ocr_model', model);
-    lockApiKeyUI(key);
-
-    keyStatus.textContent = ok
-      ? 'Đã lưu và khóa bảo vệ API Key thành công! (Model: ' + model + ')'
-      : 'Đã khóa API Key cho phiên này (Model: ' + model + ').';
-    keyStatus.style.color = '#166534';
-  });
-
-  // Tự động tải danh sách model thuộc nhóm Text-out (đã lọc bỏ các từ khóa không dùng)
-  fetchModelsBtn.addEventListener('click', async function() {
-    var key = getActiveApiKey();
-    if (!key) {
-      alert('Vui lòng dán API Key trước để tải danh sách model.');
-      apiKeyInput.focus();
-      return;
-    }
-
-    fetchModelsBtn.disabled = true;
-    keyStatus.textContent = 'Đang kết nối Google AI để lọc nhóm Text-out models...';
-    keyStatus.style.color = '#1e40af';
-
-    try {
-      var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(key));
-      var data = await res.json();
-
-      if (!res.ok) {
-        var msg = (data && data.error && data.error.message) ? data.error.message : ('Lỗi HTTP ' + res.status);
-        throw new Error(msg);
+async function addFiles(fileList){
+  var files = Array.prototype.slice.call(fileList || []);
+  if(!files.length) return;
+  var imgs = files.filter(isImg).sort(function(a, b){ return (a.name || '').localeCompare(b.name || '', 'vi', {numeric:true}); });
+  var pdfs = files.filter(isPdf);
+  var bad = files.length - imgs.length - pdfs.length;
+  if(bad) toast(bad + ' tệp không được hỗ trợ đã bị bỏ qua (chỉ nhận PDF và ảnh)');
+  var firstNew = null;
+  for(var k = 0; k < pdfs.length; k++){
+    var f = pdfs[k];
+    setStat('Đang mở ' + f.name + '…');
+    try{
+      await loadPdfJs();
+      var doc = await pdfjsLib.getDocument({data: new Uint8Array(await f.arrayBuffer())}).promise;
+      for(var n = 1; n <= doc.numPages; n++){
+        var pg = {id:uid(), kind:'pdf', name:f.name, doc:doc, num:n, total:doc.numPages, rot:0, checked:true, status:'idle', msg:'', thumb:''};
+        ST.pages.push(pg); if(!firstNew) firstNew = pg;
       }
+      setOutNameFrom(f.name);
+    }catch(e){
+      var m = /password/i.test(e.name + e.message) ? 'PDF có mật khẩu, hãy gỡ mật khẩu trước.' : e.message;
+      toast('Không mở được ' + f.name + ': ' + m, null, null, 5000);
+    }
+  }
+  imgs.forEach(function(f){
+    var pg = {id:uid(), kind:'img', name:f.name || 'Ảnh dán', file:f, url:URL.createObjectURL(f), rot:0, checked:true, status:'idle', msg:'', thumb:''};
+    pg.thumb = pg.url; ST.pages.push(pg); if(!firstNew) firstNew = pg;
+  });
+  if(imgs.length && !pdfs.length) setOutNameFrom(imgs[0].name);
+  if(firstNew) ST.active = firstNew;
+  renderPages(); showActive(); setStat(ST.pages.length ? 'Sẵn sàng. Bấm "Bắt đầu trích xuất".' : 'Chọn tài liệu để bắt đầu.');
+  renderThumbsLazy();
+}
+function setOutNameFrom(name){
+  if(!name || ST.pages.length > 1 && $('outName').dataset.set) return;
+  $('outName').value = name.replace(/\.[^.]+$/, '') + '-word'; $('outName').dataset.set = '1';
+}
+var thumbBusy = false;
+async function renderThumbsLazy(){
+  if(thumbBusy) return; thumbBusy = true;
+  try{
+    for(var i = 0; i < ST.pages.length; i++){
+      var pg = ST.pages[i];
+      if(pg.kind !== 'pdf' || pg.thumb) continue;
+      try{ pg.thumb = (await renderPdf(pg, 260, 0.7)).url; }catch(e){ pg.thumb = ''; }
+      var el = document.querySelector('.th[data-id="' + pg.id + '"] img'); if(el) el.src = pg.thumb;
+      if(ST.active === pg) showActive();
+    }
+  } finally { thumbBusy = false; }
+}
+/* Vẽ 1 trang PDF ra ảnh JPEG, kích thước lớn nhất = maxDim */
+async function renderPdf(pg, maxDim, q){
+  var page = await pg.doc.getPage(pg.num);
+  var base = page.getViewport({scale:1, rotation:(page.rotate + pg.rot) % 360});
+  var scale = Math.min(maxDim / Math.max(base.width, base.height), 4);
+  var vp = page.getViewport({scale:scale, rotation:(page.rotate + pg.rot) % 360});
+  var cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+  var ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  await page.render({canvasContext:ctx, viewport:vp}).promise;
+  var url = cv.toDataURL('image/jpeg', q || 0.9);
+  return {url:url, b64:url.split(',')[1], mime:'image/jpeg'};
+}
+function loadImgEl(src){ return new Promise(function(res, rej){ var i = new Image(); i.onload = function(){ res(i); }; i.onerror = function(){ rej(new Error('Không đọc được ảnh')); }; i.src = src; }); }
+/* Ảnh gửi cho AI: đã xoay, cạnh dài tối đa 2400px */
+async function pageImage(pg){
+  if(pg.kind === 'pdf') return renderPdf(pg, 2000, 0.9);
+  var im = await loadImgEl(pg.url);
+  var k = Math.min(1, 2400 / Math.max(im.naturalWidth, im.naturalHeight));
+  var w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k);
+  var r = ((pg.rot % 360) + 360) % 360, sw = r % 180 ? h : w, sh = r % 180 ? w : h;
+  var cv = document.createElement('canvas'); cv.width = sw; cv.height = sh;
+  var x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, sw, sh);
+  x.translate(sw / 2, sh / 2); x.rotate(r * Math.PI / 180); x.drawImage(im, -w / 2, -h / 2, w, h);
+  var url = cv.toDataURL('image/jpeg', 0.9);
+  return {url:url, b64:url.split(',')[1], mime:'image/jpeg'};
+}
+function pageCap(pg){ var i = ST.pages.indexOf(pg) + 1; return pg.kind === 'pdf' ? ('Tr. ' + pg.num) : ('Ảnh ' + i); }
+function pageLabel(pg){
+  var i = ST.pages.indexOf(pg) + 1;
+  return 'Trang ' + i + ' · ' + pg.name + (pg.kind === 'pdf' && pg.total > 1 ? ' (trang ' + pg.num + '/' + pg.total + ')' : '');
+}
+var ST_BADGE = {done:'✓', err:'!', warn:'!', run:''};
+function thumbHtml(pg){
+  var rot = pg.kind === 'img' && pg.rot ? ' style="transform:rotate(' + pg.rot + 'deg)"' : '';
+  return '<div class="th' + (pg === ST.active ? ' act' : '') + '" data-id="' + pg.id + '" draggable="true">' +
+    '<input type="checkbox" class="ck" ' + (pg.checked ? 'checked' : '') + ' title="Chọn để xử lý">' +
+    (pg.status !== 'idle' ? '<span class="st ' + pg.status + '">' + (ST_BADGE[pg.status] || '') + '</span>' : '') +
+    '<div class="img">' + (pg.thumb ? '<img src="' + pg.thumb + '" alt=""' + rot + '>' : '<span class="muted">…</span>') + '</div>' +
+    '<div class="cap">' + esc(pageCap(pg)) + '</div></div>';
+}
+function renderPages(){
+  var has = ST.pages.length > 0;
+  $('strip').classList.toggle('hidden', !has); $('vbar').classList.toggle('hidden', !has);
+  ['clearAllBtn','selAllBtn','selNoneBtn'].forEach(function(id){ $(id).classList.toggle('hidden', !has); });
+  $('drop').classList.toggle('compact', has);
+  $('strip').innerHTML = ST.pages.map(thumbHtml).join('');
+  $('pageCount').textContent = has ? ST.pages.length + ' trang' : '';
+  var sel = ST.pages.filter(function(p){ return p.checked; }).length;
+  $('selInfo').textContent = has ? 'Đã chọn ' + sel + '/' + ST.pages.length : '';
+  updateRunBtn();
+}
+function updThumb(pg){
+  var el = document.querySelector('.th[data-id="' + pg.id + '"]'); if(!el) return renderPages();
+  var tmp = document.createElement('div'); tmp.innerHTML = thumbHtml(pg); el.replaceWith(tmp.firstChild);
+}
+var viewTok = 0;
+async function showActive(){
+  var pg = ST.active, v = $('viewer');
+  document.querySelectorAll('.th').forEach(function(t){ t.classList.toggle('act', !!pg && t.dataset.id === pg.id); });
+  if(!pg){ v.innerHTML = '<div class="ph">Chưa có tài liệu.<br>Ảnh / trang PDF đang chọn sẽ hiện ở đây để bạn đối chiếu với bản Word.</div>'; $('pageMsg').innerHTML = ''; return; }
+  $('vName').textContent = pageLabel(pg);
+  $('pageMsg').innerHTML = pg.msg ? '<div class="pmsg ' + (pg.status === 'warn' ? 'warn' : 'err') + '">' + esc(pg.msg) + '</div>' : '';
+  $('redoPageBtn').disabled = ST.running || !CFG.key;
+  var tok = ++viewTok;
+  if(pg.kind === 'img'){
+    v.innerHTML = '<img src="' + pg.url + '" alt="" style="transform:rotate(' + pg.rot + 'deg)' + (pg.rot % 180 ? ';max-width:' + 'calc(58vh);max-height:100%' : '') + '">';
+  } else {
+    if(!pg.view || pg.viewRot !== pg.rot){
+      v.innerHTML = pg.thumb ? '<img src="' + pg.thumb + '" alt="" style="filter:blur(1px)">' : '<div class="ph">Đang tải trang…</div>';
+      try{ var r = await renderPdf(pg, 1500, 0.85); if(tok !== viewTok) return; pg.view = r.url; pg.viewRot = pg.rot; trimViews(pg); }catch(e){ return; }
+    }
+    if(tok === viewTok) v.innerHTML = '<img src="' + pg.view + '" alt="">';
+  }
+}
+function trimViews(keep){ var n = 0; for(var i = ST.pages.length - 1; i >= 0; i--){ var p = ST.pages[i]; if(p.view && p !== keep && ++n > 4){ p.view = null; } } }
+function setActive(pg, scroll){
+  ST.active = pg; showActive();
+  if(scroll){ var t = document.querySelector('.th[data-id="' + pg.id + '"]'), s = $('strip'); if(t) s.scrollTo({left:t.offsetLeft - s.offsetLeft - s.clientWidth / 2 + 46, behavior:'smooth'}); }
+  var sec = secOf(pg); document.querySelectorAll('.editor .pg.hl').forEach(function(x){ x.classList.remove('hl'); });
+  if(sec) sec.classList.add('hl');
+}
+/* Cuộn khung soạn thảo (chỉ bên trong khung, không kéo cả trang) tới phần của 1 trang */
+function scrollToSec(sec){ if(!sec) return; var w = $('paperWrap'); w.scrollTo({top:Math.max(0, sec.getBoundingClientRect().top - w.getBoundingClientRect().top + w.scrollTop - 16), behavior:'smooth'}); }
+function pageById(id){ for(var i = 0; i < ST.pages.length; i++) if(ST.pages[i].id === id) return ST.pages[i]; return null; }
 
-      var excludedKeywords = [
-        'image', 'audio', 'tts', 'embedding', 'robotics', 'computer-use', 'live', 'aqa',
-        'banana', 'pro', 'transcribe', 'omni'
-      ];
-      var validModels = [];
+/* Sự kiện dải ảnh thu nhỏ */
+$('strip').addEventListener('click', function(e){
+  var th = e.target.closest('.th'); if(!th) return;
+  var pg = pageById(th.dataset.id);
+  if(e.target.classList.contains('ck')){ pg.checked = e.target.checked; renderPages(); return; }
+  setActive(pg, false);
+  scrollToSec(secOf(pg));
+});
+var dragId = null;
+$('strip').addEventListener('dragstart', function(e){ var th = e.target.closest('.th'); if(!th || ST.running) return e.preventDefault(); dragId = th.dataset.id; e.dataTransfer.effectAllowed = 'move'; try{ e.dataTransfer.setData('text/plain', dragId); }catch(x){} });
+$('strip').addEventListener('dragover', function(e){ if(!dragId) return; e.preventDefault(); e.stopPropagation(); var th = e.target.closest('.th'); document.querySelectorAll('.th.drag-over').forEach(function(t){ t.classList.remove('drag-over'); }); if(th) th.classList.add('drag-over'); });
+$('strip').addEventListener('drop', function(e){
+  if(!dragId) return; e.preventDefault(); e.stopPropagation();
+  var th = e.target.closest('.th'); var from = ST.pages.indexOf(pageById(dragId));
+  if(th && th.dataset.id !== dragId){ var to = ST.pages.indexOf(pageById(th.dataset.id)); var p = ST.pages.splice(from, 1)[0]; ST.pages.splice(to, 0, p); afterReorder(); }
+  dragId = null;
+});
+$('strip').addEventListener('dragend', function(){ dragId = null; document.querySelectorAll('.th.drag-over').forEach(function(t){ t.classList.remove('drag-over'); }); });
+function afterReorder(){
+  ST.pages.forEach(function(p){ var s = secOf(p); if(s){ $('editor').appendChild(s); s.dataset.label = pageLabel(p); } });
+  renderPages(); showActive(); saveDraftSoon();
+}
+function move(d){
+  if(!ST.active || ST.running) return;
+  var i = ST.pages.indexOf(ST.active), j = i + d; if(j < 0 || j >= ST.pages.length) return;
+  ST.pages.splice(i, 1); ST.pages.splice(j, 0, ST.active); afterReorder(); setActive(ST.active, true);
+}
+function nav(d){ if(!ST.active) return; var j = ST.pages.indexOf(ST.active) + d; if(j >= 0 && j < ST.pages.length) setActive(ST.pages[j], true); }
+$('prevBtn').innerHTML = ico('prev'); $('nextBtn').innerHTML = ico('next');
+$('mvLeftBtn').innerHTML = ico('mvl'); $('mvRightBtn').innerHTML = ico('mvr');
+$('rotBtn').innerHTML = ico('rot'); $('delPageBtn').innerHTML = ico('trash');
+$('prevBtn').onclick = function(){ nav(-1); }; $('nextBtn').onclick = function(){ nav(1); };
+$('mvLeftBtn').onclick = function(){ move(-1); }; $('mvRightBtn').onclick = function(){ move(1); };
+$('rotBtn').onclick = function(){
+  var pg = ST.active; if(!pg) return;
+  pg.rot = (pg.rot + 90) % 360;
+  if(pg.kind === 'pdf'){ pg.thumb = ''; pg.view = null; renderThumbsLazy(); }
+  updThumb(pg); showActive();
+};
+$('delPageBtn').onclick = function(){
+  var pg = ST.active; if(!pg || ST.running) return;
+  var i = ST.pages.indexOf(pg); ST.pages.splice(i, 1);
+  if(pg.url && pg.kind === 'img') setTimeout(function(){ URL.revokeObjectURL(pg.url); }, 1000);
+  ST.active = ST.pages[i] || ST.pages[i - 1] || null; renderPages(); showActive();
+};
+$('clearAllBtn').onclick = function(){
+  if(ST.running) return;
+  ST.pages.forEach(function(p){ if(p.kind === 'img') URL.revokeObjectURL(p.url); });
+  ST.pages = []; ST.active = null; renderPages(); showActive(); setStat('Chọn tài liệu để bắt đầu.'); setBar(0);
+};
+$('selAllBtn').onclick = function(){ ST.pages.forEach(function(p){ p.checked = true; }); renderPages(); };
+$('selNoneBtn').onclick = function(){ ST.pages.forEach(function(p){ p.checked = false; }); renderPages(); };
+$('redoPageBtn').onclick = function(){ if(ST.active) runQueue([ST.active]); };
 
-      if (data.models && data.models.length) {
-        for (var i = 0; i < data.models.length; i++) {
-          var m = data.models[i];
-          var methods = m.supportedGenerationMethods || [];
-          var shortName = normalizeModelName(m.name);
-          var lowerName = shortName.toLowerCase();
+/* Nạp tệp: chọn, chụp, kéo thả, dán */
+$('dropIco').innerHTML = ico('upload'); $('camIco').innerHTML = ico('camera');
+$('fileInp').onchange = function(e){ addFiles(e.target.files); e.target.value = ''; };
+$('camInp').onchange = function(e){ addFiles(e.target.files); e.target.value = ''; };
+$('fileInp').addEventListener('dragenter', function(){ $('drop').classList.add('over'); });
+$('fileInp').addEventListener('dragleave', function(){ $('drop').classList.remove('over'); });
+$('fileInp').addEventListener('drop', function(){ $('drop').classList.remove('over'); });
+window.addEventListener('dragover', function(e){ e.preventDefault(); });
+window.addEventListener('drop', function(e){
+  if(e.target === $('fileInp')) return;
+  e.preventDefault();
+  if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+});
+window.addEventListener('paste', function(e){
+  var cd = e.clipboardData; if(!cd) return;
+  var files = [];
+  if(cd.files && cd.files.length) files = Array.prototype.slice.call(cd.files);
+  else if(cd.items) for(var i = 0; i < cd.items.length; i++) if(cd.items[i].kind === 'file'){ var f = cd.items[i].getAsFile(); if(f) files.push(f); }
+  files = files.filter(function(f){ return isImg(f) || isPdf(f); });
+  if(!files.length) return;
+  e.preventDefault();
+  files = files.map(function(f, i){ return f.name && f.name !== 'image.png' ? f : new File([f], 'Ảnh dán ' + new Date().toLocaleTimeString('vi-VN') + (i ? '-' + i : '') + '.png', {type:f.type || 'image/png'}); });
+  addFiles(files); toast('Đã thêm ' + files.length + ' tệp từ bộ nhớ tạm');
+});
 
-          // 1. Phải hỗ trợ generateContent và là dòng Gemini
-          if (methods.indexOf('generateContent') === -1 || lowerName.indexOf('gemini-') !== 0) {
-            continue;
-          }
-
-          // 2. Bỏ qua các model chứa từ khóa bị loại trừ
-          var isExcluded = false;
-          for (var k = 0; k < excludedKeywords.length; k++) {
-            if (lowerName.indexOf(excludedKeywords[k]) !== -1) {
-              isExcluded = true;
-              break;
-            }
-          }
-
-          if (!isExcluded) {
-            validModels.push(shortName);
-          }
+/* =====================================================================
+   GỌI GEMINI: TỪNG TRANG, STREAMING, TỰ THỬ LẠI
+   ===================================================================== */
+function buildPrompt(pg){
+  return 'Bạn là chuyên gia số hoá văn bản tiếng Việt, đọc chính xác tuyệt đối.\n' +
+    'Nhiệm vụ: Trích xuất TOÀN BỘ chữ và bảng biểu trong ảnh trang tài liệu đính kèm sang mã HTML sạch để mở bằng Microsoft Word.\n' +
+    'Quy tắc bắt buộc:\n' +
+    '1. Đọc đúng 100% chính tả tiếng Việt: phân biệt dấu hỏi/ngã/nặng, tên riêng, số hiệu văn bản, ngày tháng, con số.\n' +
+    '2. Giữ cấu trúc: <p> cho đoạn văn, <h1>-<h3> cho tiêu đề, <b>/<i>/<u> đúng như bản gốc, <ul>/<ol>/<li> cho danh sách. Căn giữa/phải dùng style="text-align:center" hoặc "text-align:right".\n' +
+    '3. Bảng: dùng <table>, <tr>, <th>, <td>; giữ đúng colspan và rowspan.\n' +
+    '4. Phần quốc hiệu – tiêu ngữ hoặc bố cục 2 cột đầu/cuối công văn (nơi nhận, chữ ký): dùng <table style="border:none"> để giữ vị trí trái/phải.\n' +
+    '5. Nếu đoạn văn hoặc bảng bị cắt ở mép trang, vẫn trích phần nhìn thấy, không tự bịa phần còn thiếu.\n' +
+    '6. KHÔNG tóm tắt, KHÔNG bỏ sót, KHÔNG thêm lời giải thích hay lời chào.\n' +
+    '7. Chỉ trả về đoạn HTML nội dung (không có <html>, <head>, <body>, không bọc trong ```).' +
+    (CFG.extra ? '\nYêu cầu thêm của người dùng: ' + CFG.extra : '');
+}
+function retryWait(status, body, attempt){
+  var m = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(body || '');
+  if(m) return Math.min(90, Math.ceil(parseFloat(m[1])) + 1);
+  return Math.min(60, 6 * Math.pow(2, attempt));
+}
+function FatalError(msg){ var e = new Error(msg); e.fatal = true; return e; }
+async function callGemini(pg, img, onText){
+  var body = {
+    contents:[{role:'user', parts:[{text:buildPrompt(pg)}, {inline_data:{mime_type:img.mime, data:img.b64}}]}],
+    generationConfig:{temperature:0.1},
+    safetySettings:['HARM_CATEGORY_HARASSMENT','HARM_CATEGORY_HATE_SPEECH','HARM_CATEGORY_SEXUALLY_EXPLICIT','HARM_CATEGORY_DANGEROUS_CONTENT'].map(function(c){ return {category:c, threshold:'BLOCK_ONLY_HIGH'}; })
+  };
+  if(CFG.fast && /2\.5-flash/.test(CFG.model)) body.generationConfig.thinkingConfig = {thinkingBudget:0};
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(CFG.model) + ':streamGenerateContent?alt=sse';
+  for(var attempt = 0; ; attempt++){
+    var res, errBody = '';
+    try{
+      res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json', 'x-goog-api-key':CFG.key}, body:JSON.stringify(body), signal:ST.ctrl.signal});
+    }catch(e){
+      if(e.name === 'AbortError') throw e;
+      res = null; errBody = 'network';
+    }
+    if(res && res.ok) break;
+    var status = res ? res.status : 0;
+    if(res) errBody = await res.text();
+    var msg = 'Lỗi HTTP ' + status;
+    try{ var j = JSON.parse(errBody); if(j.error && j.error.message) msg = j.error.message; }catch(x){}
+    if(status === 0) msg = 'Mất kết nối mạng';
+    var retryable = status === 0 || status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
+    if(retryable && attempt < 4){
+      var wait = retryWait(status, errBody, attempt);
+      for(var s = wait; s > 0; s--){
+        setStat((status === 429 ? 'Đang chạm giới hạn lượt gọi miễn phí' : status === 0 ? 'Mất kết nối' : 'Máy chủ Google đang bận') + ' — tự thử lại sau ' + s + ' giây (lần ' + (attempt + 1) + '/4)…');
+        await sleep(1000, ST.ctrl.signal);
+      }
+      continue;
+    }
+    if(status === 400 && /api key/i.test(msg)) throw FatalError('API key không hợp lệ. Hãy kiểm tra lại ở mục 1.');
+    if(status === 403) throw FatalError('Key không có quyền dùng Gemini API (' + msg + ').');
+    if(status === 404) throw FatalError('Không tìm thấy model "' + CFG.model + '". Bấm "Lấy danh sách" để chọn tên đúng.');
+    if(status === 429) throw FatalError('Đã hết lượt gọi miễn phí của model này. Đợi một lúc, hoặc đổi sang model khác (VD: gemini-2.5-flash-lite).');
+    throw new Error(msg);
+  }
+  var reader = res.body.getReader(), dec = new TextDecoder('utf-8'), buf = '', full = '', finish = '', block = '';
+  while(true){
+    var step = await reader.read();
+    if(step.done) break;
+    buf += dec.decode(step.value, {stream:true});
+    var lines = buf.split(/\r?\n/); buf = lines.pop();
+    for(var i = 0; i < lines.length; i++){
+      var ln = lines[i].trim(); if(ln.indexOf('data:') !== 0) continue;
+      var js = ln.slice(5).trim(); if(!js || js === '[DONE]') continue;
+      try{
+        var ch = JSON.parse(js);
+        if(ch.promptFeedback && ch.promptFeedback.blockReason) block = ch.promptFeedback.blockReason;
+        var c = ch.candidates && ch.candidates[0];
+        if(c){
+          if(c.finishReason) finish = c.finishReason;
+          var parts = (c.content && c.content.parts) || [];
+          for(var p = 0; p < parts.length; p++) if(parts[p].text && !parts[p].thought){ full += parts[p].text; onText(full); }
         }
-      }
-
-      if (validModels.length === 0) {
-        throw new Error('Không tìm thấy model phù hợp nào khả dụng cho Key này.');
-      }
-
-      // Sắp xếp đưa các bản mới nhất lên đầu
-      validModels.sort().reverse();
-
-      modelSuggestions.innerHTML = '';
-      for (var j = 0; j < validModels.length; j++) {
-        var opt = document.createElement('option');
-        opt.value = validModels[j];
-        modelSuggestions.appendChild(opt);
-      }
-
-      modelInput.value = '';
-      updateClearModelBtn();
-      modelInput.focus();
-      keyStatus.textContent = 'Đã lọc được ' + validModels.length + ' model! Nhấp vào ô Mã Model để chọn.';
-      keyStatus.style.color = '#166534';
-    } catch (err) {
-      keyStatus.textContent = 'Không lấy được danh sách model: ' + err.message;
-      keyStatus.style.color = '#991b1b';
-    } finally {
-      fetchModelsBtn.disabled = false;
-    }
-  });
-
-  function setStatus(msg, type) {
-    statusBar.style.display = 'block';
-    statusBar.className = 'status-bar status-' + type;
-    statusBar.textContent = msg;
-  }
-
-  function hideStatus() {
-    statusBar.style.display = 'none';
-  }
-
-  function stopProgressTimer() {
-    if (progressTimer) {
-      clearInterval(progressTimer);
-      progressTimer = null;
+      }catch(x){}
     }
   }
+  return {text:full, finish:finish, block:block};
+}
+function cleanAi(t){ return t.replace(/^\s*```(?:html)?\s*/i, '').replace(/\s*```\s*$/, ''); }
 
-  function detectMimeType(file) {
-    if (file.type && file.type !== 'application/octet-stream' && file.type !== 'application/x-pdf') {
-      return file.type;
-    }
-    var name = (file.name || '').toLowerCase();
-    if (name.endsWith('.pdf') || file.type === 'application/x-pdf') return 'application/pdf';
-    if (name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'image/jpeg';
-    if (name.endsWith('.png')) return 'image/png';
-    if (name.endsWith('.webp')) return 'image/webp';
-    if (name.endsWith('.gif')) return 'image/gif';
-    return '';
-  }
-
-  function handleFile(file) {
-    if (!file) return;
-
-    var maxBytes = 18 * 1024 * 1024;
-    if (file.size > maxBytes) {
-      setStatus('Tệp quá lớn (' + (file.size / 1024 / 1024).toFixed(1) + ' MB). Bản 1 hỗ trợ tốt nhất tệp dưới 18 MB.', 'error');
-      return;
-    }
-
-    var detectedMime = detectMimeType(file);
-    if (!detectedMime) {
-      setStatus('Định dạng tệp "' + (file.name || 'không rõ tên') + '" không được hỗ trợ. Vui lòng chọn PDF, JPG, PNG hoặc WEBP.', 'error');
-      return;
-    }
-
-    hideStatus();
-    currentMimeType = detectedMime;
-
-    var baseName = file.name ? file.name.replace(/\.[^/.]+$/, '') : 'anh-chup-man-hinh';
-    outputFileName.value = baseName + '-word';
-
-    fileNameDisplay.textContent = file.name || 'Tệp dán từ bộ nhớ tạm';
-    fileSizeDisplay.textContent = (file.size / 1024).toFixed(1) + ' KB • ' + detectedMime;
-
-    var reader = new FileReader();
-    reader.onload = function(e) {
-      var dataUrl = e.target.result;
-      currentBase64 = dataUrl.split(',')[1];
-
-      if (detectedMime.indexOf('image/') === 0) {
-        imagePreview.src = dataUrl;
-        imagePreview.style.display = 'block';
-      } else {
-        imagePreview.style.display = 'none';
-      }
-      fileInfo.style.display = 'flex';
-      setStatus('Đã nạp tệp thành công! Hãy bấm nút "Bắt đầu trích xuất".', 'info');
-    };
-    reader.onerror = function() {
-      setStatus('Không thể đọc tệp từ ổ đĩa. Vui lòng kiểm tra xem tệp có đang bị khóa hay không.', 'error');
-    };
-    reader.readAsDataURL(file);
-  }
-
-  fileInput.addEventListener('change', function(e) {
-    if (e.target.files && e.target.files[0]) {
-      handleFile(e.target.files[0]);
-    }
-  });
-
-  fileInput.addEventListener('dragenter', function() {
-    dropZone.classList.add('dragover');
-  });
-  fileInput.addEventListener('dragleave', function() {
-    dropZone.classList.remove('dragover');
-  });
-  fileInput.addEventListener('drop', function() {
-    dropZone.classList.remove('dragover');
-  });
-
-  window.addEventListener('dragover', function(e) {
-    e.preventDefault();
-  });
-  window.addEventListener('drop', function(e) {
-    if (e.target !== fileInput) {
-      e.preventDefault();
-      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
-        handleFile(e.dataTransfer.files[0]);
-      }
-    }
-  });
-
-  window.addEventListener('paste', function(e) {
-    var cd = e.clipboardData || window.clipboardData;
-    if (!cd) return;
-
-    if (cd.files && cd.files.length > 0) {
-      e.preventDefault();
-      handleFile(cd.files[0]);
-      return;
-    }
-
-    if (cd.items) {
-      for (var i = 0; i < cd.items.length; i++) {
-        if (cd.items[i].kind === 'file') {
-          var blob = cd.items[i].getAsFile();
-          if (blob) {
-            e.preventDefault();
-            handleFile(blob);
-            return;
-          }
-        }
-      }
-    }
-  });
-
-  clearFileBtn.addEventListener('click', function() {
-    if (currentAbortController) {
-      currentAbortController.abort();
-    }
-    currentBase64 = '';
-    currentMimeType = '';
-    fileInput.value = '';
-    fileInfo.style.display = 'none';
-    hideStatus();
-  });
-
-  // Hủy quá trình trích xuất đang chạy
-  cancelConvertBtn.addEventListener('click', function() {
-    if (currentAbortController) {
-      currentAbortController.abort();
-    }
-  });
-
-  // Trích xuất theo luồng Streaming (SSE) kèm bộ đếm ký tự & thời gian thực
-  convertBtn.addEventListener('click', async function() {
-    var apiKey = getActiveApiKey();
-    var model = normalizeModelName(modelInput.value);
-
-    if (!apiKey) {
-      setStatus('Bạn chưa nhập Gemini API Key ở mục 1.', 'error');
-      apiKeyInput.focus();
-      return;
-    }
-    if (!model) {
-      setStatus('Bạn chưa nhập mã Model ở mục 1.', 'error');
-      modelInput.focus();
-      return;
-    }
-    if (!currentBase64) {
-      setStatus('Vui lòng chọn tệp PDF hoặc hình ảnh trước.', 'error');
-      return;
-    }
-
-    modelInput.value = model;
-    updateClearModelBtn();
-    safeSetStorage('gemini_ocr_api_key', apiKey);
-    safeSetStorage('gemini_ocr_model', model);
-    if (!isKeyLocked) {
-      lockApiKeyUI(apiKey);
-    }
-
-    var endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' +
-      encodeURIComponent(model) + ':streamGenerateContent?alt=sse&key=' + encodeURIComponent(apiKey);
-
-    var promptInstruction =
-      'Bạn là chuyên gia số hóa và bóc tách văn bản hành chính tiếng Việt chính xác tuyệt đối.\n' +
-      'Nhiệm vụ: Trích xuất TOÀN BỘ nội dung chữ và bảng biểu từ tệp đính kèm sang mã HTML sạch để mở trong Microsoft Word.\n' +
-      'Quy tắc bắt buộc:\n' +
-      '1. Đọc chuẩn xác 100% chính tả tiếng Việt, đặc biệt lưu ý phân biệt dấu hỏi (?), dấu ngã (~), dấu nặng (.), tên riêng, số hiệu văn bản, ngày tháng năm và các con số.\n' +
-      '2. Giữ nguyên cấu trúc văn bản: dùng <p> cho đoạn văn, <b> cho chữ in đậm, <i> cho chữ in nghiêng, <ul>/<ol> cho danh sách.\n' +
-      '3. Với bảng biểu: dùng thẻ <table>, <tr>, <th>, <td>. Giữ đúng các ô gộp cột (colspan) và gộp dòng (rowspan) nếu có.\n' +
-      '4. Với phần quốc hiệu tiêu ngữ hoặc bố cục 2 cột đầu trang công văn, có thể dùng <table> không viền (style="border:none;") để giữ đúng vị trí trái/phải.\n' +
-      '5. TUYỆT ĐỐI KHÔNG tóm tắt, KHÔNG bỏ sót nội dung, KHÔNG thêm lời chào hay giải thích.\n' +
-      '6. Chỉ trả về đoạn mã HTML bên trong nội dung (không bao gồm thẻ <html>, <head>, <body> và không bọc trong dấu ```html).';
-
-    convertBtn.disabled = true;
-    clearFileBtn.disabled = true;
-    cancelConvertBtn.style.display = 'inline-block';
-
-    currentAbortController = new AbortController();
-    var startTime = Date.now();
-    var receivedChars = 0;
-
-    function updateStreamingStatus() {
-      var elapsedSec = Math.floor((Date.now() - startTime) / 1000);
-      if (receivedChars === 0) {
-        setStatus('Đang tải tài liệu lên và chờ model "' + model + '" phân tích... (' + elapsedSec + ' giây)', 'info');
-      } else {
-        setStatus('Đang nhận dữ liệu từ "' + model + '": ' + receivedChars.toLocaleString('vi-VN') + ' ký tự • ' + elapsedSec + ' giây', 'info');
-      }
-    }
-
-    updateStreamingStatus();
-    progressTimer = setInterval(updateStreamingStatus, 500);
-
-    try {
-      var response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: currentAbortController.signal,
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: promptInstruction },
-              {
-                inline_data: {
-                  mime_type: currentMimeType,
-                  data: currentBase64
-                }
-              }
-            ]
-          }],
-          generationConfig: {
-            temperature: 0.1
-          }
-        })
-      });
-
-      if (!response.ok) {
-        var errText = await response.text();
-        var errMsg = 'Lỗi HTTP ' + response.status;
-        try {
-          var errJson = JSON.parse(errText);
-          if (errJson && errJson.error && errJson.error.message) {
-            errMsg = errJson.error.message;
-          }
-        } catch (parseErr) {}
-
-        if (response.status === 400) errMsg = 'API Key không hợp lệ hoặc tệp bị lỗi định dạng (' + errMsg + ')';
-        if (response.status === 404) errMsg = 'Không tìm thấy mã model "' + model + '". Hãy bấm "Lấy DS Model" để kiểm tra tên chính xác.';
-        if (response.status === 429) errMsg = 'Vượt quá giới hạn tốc độ gọi miễn phí. Vui lòng đợi 30 giây rồi bấm thử lại.';
-        throw new Error(errMsg);
-      }
-
-      if (!response.body || !response.body.getReader) {
-        throw new Error('Trình duyệt không hỗ trợ đọc luồng dữ liệu trực tiếp.');
-      }
-
-      var reader = response.body.getReader();
-      var decoder = new TextDecoder('utf-8');
-      var sseBuffer = '';
-      var fullRawText = '';
-
-      while (true) {
-        var step = await reader.read();
-        if (step.done) break;
-
-        sseBuffer += decoder.decode(step.value, { stream: true });
-        var lines = sseBuffer.split('\n');
-        // Giữ lại dòng cuối chưa hoàn chỉnh cho lần đọc tiếp theo
-        sseBuffer = lines.pop();
-
-        for (var i = 0; i < lines.length; i++) {
-          var line = lines[i].trim();
-          if (line.indexOf('data:') !== 0) continue;
-
-          var jsonStr = line.slice(5).trim();
-          if (!jsonStr || jsonStr === '[DONE]') continue;
-
-          try {
-            var chunk = JSON.parse(jsonStr);
-            if (chunk.candidates && chunk.candidates[0] && chunk.candidates[0].content && chunk.candidates[0].content.parts) {
-              var parts = chunk.candidates[0].content.parts;
-              for (var p = 0; p < parts.length; p++) {
-                if (parts[p].text) {
-                  fullRawText += parts[p].text;
-                  receivedChars = fullRawText.length;
-                }
-              }
-            }
-          } catch (chunkErr) {
-            // Bỏ qua các gói tin mảnh chưa đủ cú pháp JSON
-          }
-        }
-        updateStreamingStatus();
-      }
-
-      if (!fullRawText.trim()) {
-        throw new Error('AI không trả về nội dung (có thể tệp bị trống hoặc bị bộ lọc an toàn chặn).');
-      }
-
-      var cleanHtml = fullRawText
-        .replace(/^```html\s*/i, '')
-        .replace(/^```\s*/i, '')
-        .replace(/```\s*$/i, '')
-        .trim();
-
-      var totalSec = ((Date.now() - startTime) / 1000).toFixed(1);
-      editor.innerHTML = cleanHtml;
-      setStatus('Trích xuất hoàn tất (' + receivedChars.toLocaleString('vi-VN') + ' ký tự trong ' + totalSec + ' giây)! Hãy kiểm tra nhanh bên dưới và bấm tải file Word.', 'success');
-
-    } catch (err) {
-      if (err && err.name === 'AbortError') {
-        setStatus('Đã hủy quá trình trích xuất theo yêu cầu.', 'info');
-      } else {
-        setStatus('Lỗi xử lý: ' + err.message, 'error');
-      }
-    } finally {
-      stopProgressTimer();
-      currentAbortController = null;
-      convertBtn.disabled = false;
-      clearFileBtn.disabled = false;
-      cancelConvertBtn.style.display = 'none';
-    }
-  });
-
-  function formatDoc(cmd) {
-    document.execCommand(cmd, false, null);
-    editor.focus();
-  }
-
-  clearEditorBtn.addEventListener('click', function() {
-    editor.innerHTML = '';
-    editor.focus();
-  });
-
-  exportDocBtn.addEventListener('click', function() {
-    var contentHtml = editor.innerHTML.trim();
-    if (!contentHtml) {
-      alert('Khung nội dung đang trống, chưa có gì để xuất file.');
-      return;
-    }
-
-    var fileName = (outputFileName.value.trim() || 'van-ban-chuyen-doi').replace(/\.doc$/i, '') + '.doc';
-
-    var wordDocument =
-      "<html xmlns:o='urn:schemas-microsoft-com:office:office' " +
-      "xmlns:w='urn:schemas-microsoft-com:office:word' " +
-      "xmlns='http://www.w3.org/TR/REC-html40'>" +
-      "<head><meta charset='utf-8'><title>Document</title>" +
-      "<!--[if gte mso 9]><xml>" +
-      "<w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument>" +
-      "</xml><![endif]-->" +
-      "<style>" +
-      "@page WordSection1 {" +
-      "  size: 21.0cm 29.7cm;" +
-      "  margin: 2.0cm 1.5cm 2.0cm 3.0cm;" +
-      "  mso-header-margin: 1.27cm;" +
-      "  mso-footer-margin: 1.27cm;" +
-      "  mso-paper-source: 0;" +
-      "}" +
-      "div.WordSection1 { page: WordSection1; }" +
-      "body { font-family: 'Times New Roman', serif; font-size: 13pt; line-height: 1.3; color: #000000; }" +
-      "p { margin-top: 0pt; margin-bottom: 6pt; }" +
-      "table { border-collapse: collapse; width: 100%; margin-top: 4pt; margin-bottom: 8pt; }" +
-      "th, td { border: 1px solid #000000; padding: 4pt 6pt; vertical-align: top; font-family: 'Times New Roman', serif; font-size: 12pt; }" +
-      "</style></head>" +
-      "<body><div class='WordSection1'>" + contentHtml + "</div></body></html>";
-
-    var blob = new Blob(['\ufeff', wordDocument], {
-      type: 'application/msword;charset=utf-8'
+/* Lọc HTML do AI trả về: chỉ giữ thẻ & thuộc tính an toàn */
+var ALLOW = {P:1,BR:1,B:1,STRONG:1,I:1,EM:1,U:1,S:1,STRIKE:1,DEL:1,SUB:1,SUP:1,H1:1,H2:1,H3:1,H4:1,H5:1,H6:1,UL:1,OL:1,LI:1,TABLE:1,THEAD:1,TBODY:1,TFOOT:1,TR:1,TH:1,TD:1,CAPTION:1,SPAN:1,DIV:1,BLOCKQUOTE:1,HR:1};
+var DROP = {SCRIPT:1,STYLE:1,IFRAME:1,OBJECT:1,EMBED:1,LINK:1,META:1,TITLE:1,HEAD:1,SVG:1,MATH:1,FORM:1,INPUT:1,BUTTON:1,TEXTAREA:1,SELECT:1,IMG:1,VIDEO:1,AUDIO:1,CANVAS:1,TEMPLATE:1,NOSCRIPT:1};
+var STYLE_OK = /^(text-align|font-weight|font-style|text-decoration|vertical-align|border(-[a-z]+)*)$/;
+function filterStyle(s){
+  return s.split(';').map(function(d){ var k = d.split(':')[0].trim().toLowerCase(), v = d.slice(d.indexOf(':') + 1).trim(); return STYLE_OK.test(k) && !/url\(|expression/i.test(v) ? k + ':' + v : ''; }).filter(Boolean).join(';');
+}
+function cleanNode(node){
+  Array.prototype.slice.call(node.childNodes).forEach(function(ch){
+    if(ch.nodeType === 8){ ch.remove(); return; }
+    if(ch.nodeType !== 1) return;
+    var t = ch.tagName;
+    if(DROP[t]){ ch.remove(); return; }
+    cleanNode(ch);
+    if(!ALLOW[t]){ ch.replaceWith.apply(ch, Array.prototype.slice.call(ch.childNodes)); return; }
+    Array.prototype.slice.call(ch.attributes).forEach(function(a){
+      var n = a.name.toLowerCase();
+      if(n === 'colspan' || n === 'rowspan' || n === 'align' || (n === 'border' && t === 'TABLE')) return;
+      if(n === 'style'){ var s = filterStyle(a.value); if(s) ch.setAttribute('style', s); else ch.removeAttribute('style'); return; }
+      ch.removeAttribute(a.name);
     });
-
-    var url = URL.createObjectURL(blob);
-    var downloadLink = document.createElement('a');
-    downloadLink.href = url;
-    downloadLink.download = fileName;
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-    document.body.removeChild(downloadLink);
-    URL.revokeObjectURL(url);
   });
+}
+function sanitize(html){ var d = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html'); cleanNode(d.body); return d.body.innerHTML; }
+
+/* Khu vực kết quả theo trang trong khung soạn thảo */
+function secOf(pg){ return $('editor').querySelector('.pg[data-pg="' + pg.id + '"]'); }
+function ensureSec(pg){
+  var sec = secOf(pg);
+  if(!sec){
+    sec = document.createElement('div'); sec.className = 'pg'; sec.setAttribute('data-pg', pg.id);
+    var idx = ST.pages.indexOf(pg), before = null;
+    for(var i = idx + 1; i < ST.pages.length && !before; i++) before = secOf(ST.pages[i]);
+    $('editor').insertBefore(sec, before);
+  }
+  sec.setAttribute('data-label', pageLabel(pg));
+  return sec;
+}
+
+function setStat(t, cls){ var s = $('stat'); s.textContent = t; s.className = 'stat' + (cls ? ' ' + cls : ''); }
+function setBar(p){ $('barFill').style.width = Math.max(0, Math.min(100, p)) + '%'; }
+function todo(){ return ST.pages.filter(function(p){ return p.checked && p.status !== 'done'; }); }
+function updateRunBtn(){
+  var n = todo().length, errs = ST.pages.filter(function(p){ return p.status === 'err' || p.status === 'warn'; }).length;
+  var b = $('runBtn');
+  b.disabled = ST.running || !n || !CFG.key;
+  b.textContent = !CFG.key ? 'Cần cấu hình API ở mục 1' : n ? 'Trích xuất ' + n + ' trang' : (ST.pages.length ? 'Đã xử lý xong các trang đã chọn' : 'Bắt đầu trích xuất');
+  $('stopBtn').classList.toggle('hidden', !ST.running);
+  $('retryErrBtn').classList.toggle('hidden', ST.running || !errs);
+  $('retryErrBtn').textContent = 'Thử lại ' + errs + ' trang lỗi';
+  $('redoPageBtn').disabled = ST.running || !CFG.key;
+  $('editor').setAttribute('contenteditable', ST.running ? 'false' : 'true');
+}
+$('runBtn').onclick = function(){ runQueue(todo()); };
+$('retryErrBtn').onclick = function(){ runQueue(ST.pages.filter(function(p){ return p.status === 'err' || p.status === 'warn'; })); };
+$('stopBtn').onclick = function(){ ST.stopReq = true; if(ST.ctrl) ST.ctrl.abort(); };
+
+async function runQueue(list){
+  if(ST.running || !list.length) return;
+  if(!CFG.key){ toast('Hãy cấu hình API key ở mục 1'); return; }
+  ST.running = true; ST.stopReq = false; ST.ctrl = new AbortController();
+  updateRunBtn();
+  var t0 = Date.now(), done = 0, ok = 0, fail = 0, fatal = null;
+  list.forEach(function(p){ if(p.status !== 'done' || list.length === 1){ p.status = 'idle'; p.msg = ''; updThumb(p); } });
+  for(var i = 0; i < list.length; i++){
+    var pg = list[i];
+    if(ST.stopReq) break;
+    setActive(pg, true);
+    pg.status = 'run'; pg.msg = ''; updThumb(pg);
+    var sec = ensureSec(pg), prevHtml = sec.innerHTML; sec.classList.add('live'); scrollToSec(sec);
+    var label = 'Trang ' + (i + 1) + '/' + list.length;
+    setStat(label + ' · đang chuẩn bị ảnh…');
+    try{
+      var img = await pageImage(pg);
+      var pt = Date.now(), last = 0, chars = 0;
+      setStat(label + ' · đang gửi cho ' + CFG.model + '…');
+      var tick = setInterval(function(){ setStat(label + ' · ' + (chars ? chars.toLocaleString('vi-VN') + ' ký tự · ' : 'AI đang đọc… ') + Math.round((Date.now() - pt) / 1000) + ' giây'); }, 500);
+      var r;
+      try{
+        r = await callGemini(pg, img, function(full){
+          chars = full.length;
+          if(Date.now() - last > 180){ last = Date.now(); sec.innerHTML = sanitize(cleanAi(full)); }
+        });
+      } finally { clearInterval(tick); }
+      var html = sanitize(cleanAi(r.text)).trim();
+      if(r.block) throw new Error('Google chặn nội dung trang này (' + r.block + ').');
+      if(!html){
+        if(r.finish === 'SAFETY' || r.finish === 'RECITATION' || r.finish === 'PROHIBITED_CONTENT') throw new Error('Google từ chối trả kết quả (' + r.finish + '). Thử model khác.');
+        throw new Error('AI không trả về nội dung (trang trống hoặc ảnh quá mờ).');
+      }
+      sec.innerHTML = html;
+      if(r.finish === 'MAX_TOKENS'){ pg.status = 'warn'; pg.msg = 'Trang này quá dài nên kết quả bị cắt cụt ở cuối. Hãy kiểm tra và bổ sung phần thiếu, hoặc thử model khác.'; fail++; }
+      else { pg.status = 'done'; ok++; }
+    }catch(e){
+      if(e.name === 'AbortError'){ sec.innerHTML = prevHtml; pg.status = 'idle'; }
+      else { pg.status = 'err'; pg.msg = e.message; fail++; if(!sec.textContent.trim()) sec.innerHTML = prevHtml; if(e.fatal) fatal = e; }
+    }
+    sec.classList.remove('live');
+    if(!sec.innerHTML.trim()) sec.remove();
+    done++; setBar(done / list.length * 100);
+    updThumb(pg); if(ST.active === pg) showActive();
+    saveDraftNow();
+    if(fatal) break;
+  }
+  ST.running = false; ST.ctrl = null;
+  var secs = ((Date.now() - t0) / 1000).toFixed(0);
+  if(fatal) setStat('Đã dừng: ' + fatal.message, 'err');
+  else if(ST.stopReq) setStat('Đã dừng theo yêu cầu. Xong ' + ok + ' trang.');
+  else if(fail) setStat('Xong ' + ok + '/' + list.length + ' trang trong ' + secs + ' giây · ' + fail + ' trang lỗi hoặc thiếu — bấm vào trang có dấu ! để xem.', 'err');
+  else setStat('Hoàn tất ' + ok + ' trang trong ' + secs + ' giây. Kiểm tra nhanh rồi tải file Word.', 'ok');
+  renderPages(); showActive();
+}
+
+/* =====================================================================
+   3. KHUNG SOẠN THẢO + BẢN NHÁP
+   ===================================================================== */
+var TB = [
+  ['undo','undo','Hoàn tác (Ctrl+Z)'],['redo','redo','Làm lại (Ctrl+Y)'],'|',
+  ['bold','<b>B</b>','In đậm'],['italic','<i style="font-family:serif">I</i>','In nghiêng'],['underline','<u>U</u>','Gạch chân'],'|',
+  ['fmt'],'|',
+  ['justifyLeft','al','Căn trái'],['justifyCenter','ac','Căn giữa'],['justifyRight','ar','Căn phải'],['justifyFull','aj','Căn đều'],'|',
+  ['insertUnorderedList','ul','Danh sách chấm'],['insertOrderedList','ol','Danh sách số'],['removeFormat','clear','Xoá định dạng'],'|',
+  ['wipe','erase','Xoá trắng khung']
+];
+$('tb').innerHTML = TB.map(function(b){
+  if(b === '|') return '<span class="sep"></span>';
+  if(b[0] === 'fmt') return '<select id="fmtSel" title="Kiểu đoạn"><option value="p">Đoạn văn</option><option value="h1">Tiêu đề 1</option><option value="h2">Tiêu đề 2</option><option value="h3">Tiêu đề 3</option></select>';
+  return '<button class="btn' + (b[0] === 'wipe' ? ' danger' : '') + '" data-cmd="' + b[0] + '" title="' + b[2] + '">' + (ICONS[b[1]] ? ico(b[1]) : b[1]) + '</button>';
+}).join('');
+$('tb').addEventListener('mousedown', function(e){ if(e.target.closest('button')) e.preventDefault(); });
+$('tb').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if(!b) return;
+  var c = b.dataset.cmd;
+  if(c === 'wipe'){
+    var old = $('editor').innerHTML; if(!old.trim()) return;
+    $('editor').innerHTML = ''; saveDraftNow();
+    toast('Đã xoá trắng khung soạn thảo', 'Hoàn tác', function(){ $('editor').innerHTML = old; saveDraftNow(); });
+    return;
+  }
+  if($('editor').getAttribute('contenteditable') !== 'true') return;
+  document.execCommand(c, false, null); saveDraftSoon();
+});
+$('fmtSel').onchange = function(){ $('editor').focus(); document.execCommand('formatBlock', false, '<' + this.value + '>'); saveDraftSoon(); };
+$('editor').addEventListener('input', saveDraftSoon);
+$('editor').addEventListener('click', function(e){
+  var sec = e.target.closest && e.target.closest('.pg'); if(!sec) return;
+  var pg = pageById(sec.getAttribute('data-pg')); if(pg && pg !== ST.active) setActive(pg, true);
+});
+
+var draftT;
+function saveDraftSoon(){ clearTimeout(draftT); draftT = setTimeout(saveDraftNow, 700); }
+function saveDraftNow(){
+  clearTimeout(draftT);
+  var h = $('editor').innerHTML;
+  if(!h.trim()){ store('p2w_draft', null); $('draftInfo').textContent = ''; return; }
+  var ok = store('p2w_draft', JSON.stringify({html:h, at:Date.now(), name:$('outName').value}));
+  $('draftInfo').textContent = ok ? 'Đã lưu nháp ' + new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}) : 'Không lưu được nháp (bộ nhớ đầy)';
+}
+(function restoreDraft(){
+  try{
+    var d = JSON.parse(load('p2w_draft') || 'null'); if(!d || !d.html) return;
+    $('editor').innerHTML = sanitizeKeepSections(d.html);
+    if(d.name){ $('outName').value = d.name; }
+    var t = new Date(d.at).toLocaleString('vi-VN', {hour:'2-digit', minute:'2-digit', day:'2-digit', month:'2-digit'});
+    $('draftInfo').textContent = 'Bản nháp lúc ' + t;
+    toast('Đã khôi phục bản nháp lúc ' + t, 'Bỏ bản nháp', function(){ $('editor').innerHTML = ''; store('p2w_draft', null); $('draftInfo').textContent = ''; }, 8000);
+  }catch(e){}
+})();
+function sanitizeKeepSections(html){
+  var d = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
+  var secs = Array.prototype.slice.call(d.body.querySelectorAll('div.pg')).map(function(s){ return [s.getAttribute('data-pg'), s.getAttribute('data-label')]; });
+  cleanNode(d.body);
+  var divs = d.body.querySelectorAll('div'); // gắn lại nhãn trang cho các khối cũ
+  var j = 0; Array.prototype.forEach.call(divs, function(dv){ if(j < secs.length && dv.parentNode === d.body){ dv.className = 'pg'; dv.setAttribute('data-pg', secs[j][0] || ''); dv.setAttribute('data-label', secs[j][1] || ''); j++; } });
+  return d.body.innerHTML;
+}
+
+/* =====================================================================
+   XUẤT FILE
+   ===================================================================== */
+function contentHtml(pageBreak){
+  var c = $('editor').cloneNode(true);
+  Array.prototype.forEach.call(c.querySelectorAll('.pg'), function(s, i){
+    s.removeAttribute('class'); s.removeAttribute('data-pg'); s.removeAttribute('data-label');
+    if(pageBreak && i > 0) s.setAttribute('style', 'page-break-before:always');
+  });
+  return c.innerHTML.trim();
+}
+function outName(ext){ return ($('outName').value.trim() || 'van-ban-chuyen-doi').replace(/\.(docx?|pdf)$/i, '').replace(/[\\/:*?"<>|]/g, '-') + ext; }
+function emptyCheck(){ if(!$('editor').textContent.trim()){ toast('Khung nội dung đang trống'); return true; } return false; }
+var PRINT_CSS = '@page{size:A4;margin:2cm 1.5cm 2cm 3cm}body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.3;color:#000}p{margin:0 0 6pt}table{border-collapse:collapse;width:100%;margin:4pt 0 8pt}td,th{border:1px solid #000;padding:3pt 5pt;vertical-align:top;font-size:12pt}table[style*="none"] td,table[style*="none"] th,table[border="0"] td,table[border="0"] th{border:none}h1{font-size:16pt}h2{font-size:14pt}h3,h4{font-size:13pt}';
+
+$('docxBtn').onclick = function(){
+  if(emptyCheck()) return;
+  try{ download(buildDocx($('editor'), {pageBreak:$('pbCk').checked}), outName('.docx')); toast('Đã tạo file Word (.docx)'); }
+  catch(e){ console.error(e); toast('Lỗi tạo file .docx: ' + e.message, null, null, 5000); }
+};
+$('docBtn').onclick = function(){
+  if(emptyCheck()) return;
+  var html = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Document</title>" +
+    "<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->" +
+    "<style>@page WordSection1{size:21cm 29.7cm;margin:2cm 1.5cm 2cm 3cm;mso-header-margin:1.27cm;mso-footer-margin:1.27cm}div.WordSection1{page:WordSection1}" + PRINT_CSS.replace(/@page\{[^}]*\}/, '') + "</style></head><body><div class='WordSection1'>" + contentHtml($('pbCk').checked) + "</div></body></html>";
+  download(new Blob(['\ufeff', html], {type:'application/msword;charset=utf-8'}), outName('.doc'));
+};
+$('copyBtn').onclick = async function(){
+  if(emptyCheck()) return;
+  var html = '<div style="font-family:\'Times New Roman\',serif;font-size:13pt">' + contentHtml(false) + '</div>';
+  var tmp = document.createElement('div'); tmp.innerHTML = contentHtml(false); var text = tmp.innerText;
+  try{
+    if(!window.ClipboardItem) throw 0;
+    await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html], {type:'text/html'}), 'text/plain':new Blob([text], {type:'text/plain'})})]);
+  }catch(e){
+    var r = document.createRange(); r.selectNodeContents($('editor')); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    document.execCommand('copy'); s.removeAllRanges();
+  }
+  toast('Đã copy — dán vào Word hoặc Google Docs là giữ được định dạng');
+};
+$('printBtn').onclick = function(){
+  if(emptyCheck()) return;
+  var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+  document.body.appendChild(f);
+  var d = f.contentWindow.document;
+  d.open(); d.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(outName('')) + '</title><style>' + PRINT_CSS + '</style></head><body>' + contentHtml($('pbCk').checked) + '</body></html>'); d.close();
+  setTimeout(function(){ f.contentWindow.focus(); f.contentWindow.print(); setTimeout(function(){ f.remove(); }, 2000); }, 300);
+};
+$('outName').addEventListener('input', saveDraftSoon);
+
+/* =====================================================================
+   TẠO FILE .DOCX THẬT (không cần thư viện ngoài)
+   ===================================================================== */
+var CRC_T = (function(){ var t = []; for(var n = 0; n < 256; n++){ var c = n; for(var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u){ var c = 0xFFFFFFFF; for(var i = 0; i < u.length; i++) c = CRC_T[(c ^ u[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files, mime){
+  var enc = new TextEncoder(), parts = [], central = [], off = 0, d = new Date();
+  var tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dt = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  files.forEach(function(f){
+    var name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+    var lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, tm, true); lh.setUint16(12, dt, true); lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true);
+    lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    var ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, tm, true); ch.setUint16(14, dt, true); ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+    ch.setUint16(28, name.length, true); ch.setUint32(42, off, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    off += 30 + name.length + data.length;
+  });
+  var cdLen = central.reduce(function(a, b){ return a + b.length; }, 0);
+  var e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cdLen, true); e.setUint32(16, off, true);
+  return new Blob(parts.concat(central, [new Uint8Array(e.buffer)]), {type:mime});
+}
+function X(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, ''); }
+
+function buildDocx(root, opts){
+  var TEXT_W = 11906 - 1701 - 851;               // khổ A4 trừ lề trái 3cm, phải 1.5cm (twips)
+  var BLOCK = {P:1,DIV:1,SECTION:1,ARTICLE:1,HEADER:1,FOOTER:1,H1:1,H2:1,H3:1,H4:1,H5:1,H6:1,UL:1,OL:1,LI:1,TABLE:1,BLOCKQUOTE:1,HR:1,PRE:1};
+  var HSZ = {H1:32, H2:28, H3:26, H4:26, H5:26, H6:26};
+  var nums = [];                                 // mỗi danh sách = 1 numId riêng để đánh số lại từ 1
+
+  function alignOf(el){
+    var a = ((el.style && el.style.textAlign) || el.getAttribute('align') || '').toLowerCase();
+    return {left:'left', start:'left', center:'center', right:'right', end:'right', justify:'both'}[a] || null;
+  }
+  function runStyle(el, rp){
+    var r = {}; for(var k in rp) r[k] = rp[k];
+    var t = el.tagName, st = el.style || {};
+    if(t === 'B' || t === 'STRONG' || t === 'TH' || /^(bold|[6-9]00)$/.test(st.fontWeight)) r.b = true;
+    if(/^(normal|[1-4]00)$/.test(st.fontWeight)) r.b = false;
+    if(t === 'I' || t === 'EM' || st.fontStyle === 'italic') r.i = true;
+    if(t === 'U' || /underline/.test(st.textDecoration || '')) r.u = true;
+    if(t === 'S' || t === 'STRIKE' || t === 'DEL' || /line-through/.test(st.textDecoration || '')) r.s = true;
+    if(t === 'SUP') r.va = 'superscript';
+    if(t === 'SUB') r.va = 'subscript';
+    return r;
+  }
+  function run(text, rp){
+    return '<w:r><w:rPr>' + (rp.b ? '<w:b/><w:bCs/>' : '') + (rp.i ? '<w:i/><w:iCs/>' : '') + (rp.s ? '<w:strike/>' : '') +
+      (rp.sz ? '<w:sz w:val="' + rp.sz + '"/><w:szCs w:val="' + rp.sz + '"/>' : '') + (rp.u ? '<w:u w:val="single"/>' : '') +
+      (rp.va ? '<w:vertAlign w:val="' + rp.va + '"/>' : '') + '</w:rPr><w:t xml:space="preserve">' + X(text) + '</w:t></w:r>';
+  }
+  function inlineRuns(node, rp){
+    if(node.nodeType === 3){ var t = node.nodeValue.replace(/[\s\u00A0]+/g, function(m){ return m.indexOf('\u00A0') >= 0 ? '\u00A0' : ' '; }); return t ? run(t, rp) : ''; }
+    if(node.nodeType !== 1) return '';
+    if(node.tagName === 'BR') return '<w:r><w:br/></w:r>';
+    var r2 = runStyle(node, rp), out = '';
+    for(var i = 0; i < node.childNodes.length; i++) out += inlineRuns(node.childNodes[i], r2);
+    return out;
+  }
+  function para(runs, ctx){
+    runs = runs.replace(/(<w:t xml:space="preserve">) +/, '$1');                     // bỏ dấu cách đầu đoạn
+    var li = runs.lastIndexOf('<w:t xml:space="preserve">');
+    if(li >= 0){ var end = runs.indexOf('</w:t>', li); runs = runs.slice(0, end).replace(/ +$/, '') + runs.slice(end); }
+    var ppr = '';
+    if(ctx.list && !ctx.list.used){ ppr += '<w:numPr><w:ilvl w:val="' + ctx.list.ilvl + '"/><w:numId w:val="' + ctx.list.numId + '"/></w:numPr>'; ctx.list.used = true; }
+    else if(ctx.list) ppr += '<w:ind w:left="' + (720 * (ctx.list.ilvl + 1)) + '"/>';
+    if(ctx.hr) ppr += '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="000000"/></w:pBdr>';
+    ppr += ctx.inTable ? '<w:spacing w:before="0" w:after="0" w:line="264" w:lineRule="auto"/>' : (ctx.heading ? '<w:spacing w:before="120" w:after="120"/>' : '');
+    if(ctx.indent && !ctx.list) ppr += '<w:ind w:left="' + ctx.indent + '"/>';
+    if(ctx.align) ppr += '<w:jc w:val="' + ctx.align + '"/>';
+    return '<w:p>' + (ppr ? '<w:pPr>' + ppr + '</w:pPr>' : '') + runs + '</w:p>';
+  }
+  function sub(ctx, el, extra){
+    var c = {}; for(var k in ctx) c[k] = ctx[k];
+    if(el){ var a = alignOf(el); if(a) c.align = a; c.rp = runStyle(el, ctx.rp || {}); }
+    if(extra) for(var e in extra) c[e] = extra[e];
+    return c;
+  }
+  function blocksOf(el, ctx){
+    var out = [], inl = [];
+    function flush(){
+      if(!inl.length) return;
+      var runs = inl.map(function(n){ return inlineRuns(n, ctx.rp || {}); }).join(''); inl = [];
+      var txt = runs.replace(/<[^>]+>/g, '').replace(/&nbsp;|\s/g, '');
+      if(txt || runs.indexOf('<w:br/>') >= 0) out.push(para(runs, ctx));
+    }
+    for(var i = 0; i < el.childNodes.length; i++){
+      var ch = el.childNodes[i];
+      if(ch.nodeType === 1 && BLOCK[ch.tagName]){ flush(); out.push.apply(out, blockOf(ch, ctx)); }
+      else inl.push(ch);
+    }
+    flush();
+    return out;
+  }
+  function blockOf(el, ctx){
+    var t = el.tagName;
+    if(t === 'TABLE') return [table(el, ctx)];
+    if(t === 'HR') return [para('', sub(ctx, null, {hr:true}))];
+    if(HSZ[t]){ var c = sub(ctx, el, {heading:true}); c.rp.b = true; c.rp.sz = HSZ[t]; return blocksOf(el, c); }
+    if(t === 'UL' || t === 'OL') return list(el, ctx);
+    if(t === 'LI') return list({tagName:'UL', childNodes:[el], getAttribute:function(){ return null; }}, ctx);
+    if(t === 'BLOCKQUOTE') return blocksOf(el, sub(ctx, el, {indent:(ctx.indent || 0) + 720}));
+    var r = blocksOf(el, sub(ctx, el));
+    if(t === 'P' && !r.length && !ctx.inTable) r.push(para('', sub(ctx, el)));
+    return r;
+  }
+  function list(el, ctx){
+    var ordered = el.tagName === 'OL', lvl = ctx.list ? Math.min(ctx.list.ilvl + 1, 8) : 0;
+    var start = parseInt(el.getAttribute('start'), 10) || 1;
+    nums.push({abs:ordered ? 1 : 0, lvl:lvl, start:start});
+    var numId = nums.length, out = [];
+    for(var i = 0; i < el.childNodes.length; i++){
+      var li = el.childNodes[i];
+      if(li.nodeType === 3 && !li.nodeValue.trim()) continue;
+      var c = sub(ctx, li.nodeType === 1 ? li : null, {list:{numId:numId, ilvl:lvl, used:false}});
+      var b = li.nodeType === 1 && li.tagName === 'LI' ? blocksOf(li, c) : blocksOf({childNodes:[li]}, c);
+      if(!b.length) b.push(para('', c));
+      out.push.apply(out, b);
+    }
+    return out;
+  }
+  function table(tbl, ctx){
+    var rows = Array.prototype.slice.call(tbl.querySelectorAll(':scope > tr, :scope > thead > tr, :scope > tbody > tr, :scope > tfoot > tr'));
+    var tStyle = (tbl.getAttribute('style') || '').toLowerCase();
+    var noBorder = /border\s*:\s*(none|0)/.test(tStyle) || tbl.getAttribute('border') === '0';
+    var occ = [], ncols = 1;
+    rows.forEach(function(tr, r){
+      occ[r] = occ[r] || []; var c = 0;
+      Array.prototype.forEach.call(tr.children, function(td){
+        if(td.tagName !== 'TD' && td.tagName !== 'TH') return;
+        while(occ[r][c]) c++;
+        var cs = Math.max(1, Math.min(50, parseInt(td.getAttribute('colspan'), 10) || 1));
+        var rs = Math.max(1, Math.min(rows.length - r, parseInt(td.getAttribute('rowspan'), 10) || 1));
+        var info = {td:td, cs:cs, rs:rs};
+        for(var dr = 0; dr < rs; dr++){ occ[r + dr] = occ[r + dr] || []; for(var dc = 0; dc < cs; dc++) occ[r + dr][c + dc] = {info:info, top:dr === 0, left:dc === 0}; }
+        c += cs; ncols = Math.max(ncols, c);
+      });
+    });
+    var avail = Math.max(2000, TEXT_W - (ctx.indent || 0)), colW = Math.floor(avail / ncols);
+    var bd = noBorder ? 'nil' : 'single';
+    var borders = ['top','left','bottom','right','insideH','insideV'].map(function(s){ return '<w:' + s + ' w:val="' + bd + '"' + (noBorder ? '' : ' w:sz="4" w:space="0" w:color="000000"') + '/>'; }).join('');
+    var x = '<w:tbl><w:tblPr><w:tblW w:w="' + colW * ncols + '" w:type="dxa"/><w:tblBorders>' + borders + '</w:tblBorders><w:tblLayout w:type="fixed"/>' +
+      '<w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>';
+    for(var g = 0; g < ncols; g++) x += '<w:gridCol w:w="' + colW + '"/>';
+    x += '</w:tblGrid>';
+    var cellCtx = sub(ctx, null, {inTable:true, list:null, indent:0}); cellCtx.rp = {}; for(var k in (ctx.rp || {})) cellCtx.rp[k] = ctx.rp[k]; cellCtx.rp.sz = cellCtx.rp.sz || 24;
+    for(var r = 0; r < rows.length; r++){
+      x += '<w:tr>';
+      for(var c = 0; c < ncols; c++){
+        var o = occ[r] && occ[r][c];
+        if(!o){ x += '<w:tc><w:tcPr><w:tcW w:w="' + colW + '" w:type="dxa"/></w:tcPr><w:p/></w:tc>'; continue; }
+        if(!o.left) continue;
+        var inf = o.info, va = ((inf.td.style && inf.td.style.verticalAlign) || '').toLowerCase();
+        x += '<w:tc><w:tcPr><w:tcW w:w="' + colW * inf.cs + '" w:type="dxa"/>' + (inf.cs > 1 ? '<w:gridSpan w:val="' + inf.cs + '"/>' : '') +
+          (inf.rs > 1 ? (o.top ? '<w:vMerge w:val="restart"/>' : '<w:vMerge/>') : '') +
+          '<w:vAlign w:val="' + (va === 'middle' ? 'center' : va === 'bottom' ? 'bottom' : 'top') + '"/></w:tcPr>';
+        var content = '';
+        if(o.top){
+          var cc = sub(cellCtx, inf.td);
+          if(inf.td.tagName === 'TH' && !cc.align) cc.align = 'center';
+          content = blocksOf(inf.td, cc).join('');
+        }
+        if(!content || /<\/w:tbl>$/.test(content)) content += '<w:p/>';
+        x += content + '</w:tc>';
+      }
+      x += '</w:tr>';
+    }
+    return x + '</w:tbl>';
+  }
+
+  /* Gom nội dung: mỗi khối .pg là 1 trang gốc */
+  var body = [], loose = document.createElement('div'), pgCount = 0;
+  function flushLoose(){ if(loose.childNodes.length){ body.push.apply(body, blocksOf(loose, {rp:{}})); loose = document.createElement('div'); } }
+  Array.prototype.slice.call(root.childNodes).forEach(function(n){
+    if(n.nodeType === 1 && n.classList.contains('pg')){
+      flushLoose();
+      if(opts.pageBreak && pgCount > 0 && body.length) body.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+      body.push.apply(body, blocksOf(n, {rp:{}})); pgCount++;
+    } else loose.appendChild(n.cloneNode(true));
+  });
+  flushLoose();
+  if(!body.length) body.push('<w:p/>');
+
+  var W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  var doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + W + '><w:body>' + body.join('') +
+    '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="851" w:bottom="1134" w:left="1701" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>';
+  var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ' + W + '><w:docDefaults><w:rPrDefault><w:rPr>' +
+    '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="26"/><w:szCs w:val="26"/><w:lang w:val="vi-VN" w:eastAsia="en-US" w:bidi="ar-SA"/>' +
+    '</w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+    '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
+    '<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>';
+  var BUL = ['•','◦','▪'], FMT = ['decimal','lowerLetter','lowerRoman'];
+  function lvls(ordered){
+    var s = '';
+    for(var l = 0; l < 9; l++) s += '<w:lvl w:ilvl="' + l + '"><w:start w:val="1"/><w:numFmt w:val="' + (ordered ? FMT[l % 3] : 'bullet') + '"/><w:lvlText w:val="' + (ordered ? '%' + (l + 1) + '.' : BUL[l % 3]) + '"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="' + (720 * (l + 1)) + '" w:hanging="360"/></w:pPr></w:lvl>';
+    return s;
+  }
+  var numbering = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering ' + W + '>' +
+    '<w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/>' + lvls(false) + '</w:abstractNum>' +
+    '<w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="hybridMultilevel"/>' + lvls(true) + '</w:abstractNum>' +
+    nums.map(function(n, i){ return '<w:num w:numId="' + (i + 1) + '"><w:abstractNumId w:val="' + n.abs + '"/><w:lvlOverride w:ilvl="' + n.lvl + '"><w:startOverride w:val="' + n.start + '"/></w:lvlOverride></w:num>'; }).join('') +
+    '</w:numbering>';
+  var now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  return zipStore([
+    {name:'[Content_Types].xml', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>'},
+    {name:'_rels/.rels', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>'},
+    {name:'docProps/core.xml', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>' + X(outName('')) + '</dc:title><dc:creator>PDF sang Word</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">' + now + '</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">' + now + '</dcterms:modified></cp:coreProperties>'},
+    {name:'word/_rels/document.xml.rels', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/></Relationships>'},
+    {name:'word/document.xml', data:doc},
+    {name:'word/styles.xml', data:styles},
+    {name:'word/numbering.xml', data:numbering}
+  ], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+}
+
+/* =====================================================================
+   KHỞI ĐỘNG
+   ===================================================================== */
+loadCfg(); renderPages();
 </script>
 </body>
 </html>
